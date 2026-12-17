@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import co.hila.api.identity.IdentityService;
 import co.hila.api.profiles.MembershipService;
+import co.hila.api.notifications.CommitmentReminders;
 import co.hila.api.shared.Database;
 import io.swagger.v3.oas.annotations.Operation;
 import java.awt.image.BufferedImage;
@@ -29,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "hila.outbox-delay=3600000")
+    properties = {"hila.outbox-delay=3600000", "hila.reminder-delay=3600000"})
 class MvpHttpIntegrationTests {
   private static final String PASSWORD = "test-password-for-hila-123";
   private static final byte[] BOUNDARY =
@@ -40,6 +41,7 @@ class MvpHttpIntegrationTests {
 
   @LocalServerPort int port;
   @Autowired Database db;
+  @Autowired CommitmentReminders reminders;
   @Autowired IdentityService identity;
   @Autowired MembershipService memberships;
 
@@ -216,6 +218,12 @@ class MvpHttpIntegrationTests {
         view(
             "items",
             List.of(view("skillId", skill, "proficiency", "ADVANCED", "yearsExperience", 3))));
+    var extendedSkills = first.put("/me/skills",view("items",List.of(view(
+        "skillId",skill,"proficiency","EXPERT","yearsExperience",3,
+        "languageLevel",null,"professionalStatus",null,"willingToUse",true,"willingToTeach",true,
+        "wantsToLearn",false,"certification","Declaración de prueba"))));
+    assertEquals("EXPERT",extendedSkills.get(0).path("proficiency").asText());
+    assertTrue(extendedSkills.get(0).path("willingToTeach").asBoolean());
     first.get("/me/skills");
     first.put(
         "/me/availability",
@@ -230,8 +238,12 @@ class MvpHttpIntegrationTests {
     first.put(
         "/me/resources",
         view("items", List.of(view("resourceId", resource, "details", "Equipo disponible"))));
+    var transport = first.put("/me/resources",view("items",List.of(view(
+        "resourceId",resource,"details","Equipo disponible","transportUses",List.of("DONATIONS")))));
+    assertEquals("DONATIONS",transport.get(0).path("transportUses").get(0).asText());
     first.get("/me/resources");
     first.put("/me/opportunity-alerts", view("enabled", true, "policyVersion", "dev-1"));
+    second.put("/me/opportunity-alerts", view("enabled", true, "policyVersion", "dev-1"));
 
     String cause =
         id(
@@ -253,7 +265,13 @@ class MvpHttpIntegrationTests {
         "/causes/" + cause,
         view("title", "Causa", "summary", "Actualizada", "description", null, "status", "ACTIVE"));
 
-    Instant start = Instant.now().plusSeconds(86_400);
+    var localStart =
+        OffsetDateTime.now(java.time.ZoneId.of("America/Bogota")).plusDays(1)
+            .withHour(9).withMinute(0).withSecond(0).withNano(0);
+    first.put("/me/availability", view(
+        "timezone", "America/Bogota", "items", List.of(view(
+            "weekday", localStart.getDayOfWeek().getValue(), "startsAt", "08:00", "endsAt", "11:00"))));
+    Instant start = localStart.toInstant();
     var needBody =
         view(
             "title",
@@ -290,6 +308,9 @@ class MvpHttpIntegrationTests {
             List.of(view("resourceId", resource, "required", false, "details", null)));
     String needId = id(owner.post("/causes/" + cause + "/needs", needBody));
     String need = "/needs/" + needId;
+    owner.put(need + "/profile-preferences",view("socialCause","EDUCATION","participationType","TEACHING","participationFrequency","OCCASIONAL"));
+    assertEquals("EDUCATION",owner.get(need + "/profile-preferences").path("socialCause").asText());
+
     String draft = id(owner.post("/causes/" + cause + "/needs", needBody));
     assertEquals("RESOURCE_NOT_FOUND", anon.error("GET", need, null, 404));
     owner.get("/causes/" + cause + "/needs?status=DRAFT");
@@ -302,10 +323,58 @@ class MvpHttpIntegrationTests {
         anon.get("/needs?q=" + suffix + "&skillId=" + skill + "&startsFrom=" + Instant.now())
             .path("totalElements")
             .asLong());
+    first.json("POST", need + "/reports", view("reason", "Revisar horario público"), 204);
+    first.json("POST", need + "/reports", view("reason", "Intento repetido"), 204);
+    first.error("GET", "/admin/opportunity-reports", null, 403);
+    first.error("GET", "/admin/pilot-metrics", null, 403);
+    var openReports = admin.get("/admin/opportunity-reports").path("items");
+    assertEquals(1, openReports.size());
+    var report = openReports.get(0);
+    assertFalse(report.has("reporterId"));
+    assertEquals("Revisar horario público", report.path("reason").asText());
+    String resolution = "/admin/opportunity-reports/" + id(report) + "/resolution";
+    var resolved = admin.put(resolution, view("resolution", "Horario revisado"));
+    assertEquals("Horario revisado", resolved.path("resolution").asText());
+    assertEquals(resolved, admin.put(resolution, view("resolution", "Intento repetido")));
+    assertTrue(admin.get("/admin/opportunity-reports").path("items").isEmpty());
+    assertEquals(1, admin.get("/admin/opportunity-reports?status=RESOLVED").path("items").size());
     assertFalse(anon.get(need).has("privateLocationInstructions"));
+    assertFalse(first.get("/me/biography-affinity").path("enabled").asBoolean());
+    assertTrue(first.put("/me/biography-affinity", view("enabled", true)).path("enabled").asBoolean());
+    assertFalse(second.get("/me/biography-affinity").path("enabled").asBoolean());
+    first.put("/me/profile-preferences", view(
+        "causes", List.of("EDUCATION"), "weeklyHours", 4, "frequency", "OCCASIONAL",
+        "types", List.of("TEACHING"), "unavailableFrom", null, "unavailableUntil", null));
+    assertEquals("EDUCATION", first.get("/me/profile-preferences").path("causes").get(0).asText());
+    var languageNeed = new LinkedHashMap<>(needBody);
+    languageNeed.put("skills",List.of(view("skillId",skill,"required",true,"minimumProficiency","B2")));
+    owner.put(need+"/management",languageNeed);
+    first.put("/me/skills",view("items",List.of(view("skillId",skill,"proficiency","ADVANCED",
+        "yearsExperience",3,"languageLevel","B1"))));
+    assertEquals("MISSING",first.get(need+"/compatibility").path("criteria").get(0).path("status").asText());
+    first.put("/me/skills",view("items",List.of(view("skillId",skill,"proficiency","ADVANCED",
+        "yearsExperience",3,"languageLevel","B2"))));
+    assertEquals("MATCH",first.get(need+"/compatibility").path("criteria").get(0).path("status").asText());
+    owner.put(need+"/management",needBody);
+    var picks = first.get("/me/recommendations?size=1").path("items");
+    assertEquals(1, picks.size());
+    var pick = picks.get(0);
+    assertEquals(needId, pick.path("need").path("id").asText());
+    assertEquals("MATCH", pick.path("status").asText());
+    assertFalse(pick.path("need").has("privateLocationInstructions"));
+    assertFalse(pick.path("biographyAffinity").asBoolean());
+    assertFalse(first.put("/me/biography-affinity", view("enabled", false)).path("enabled").asBoolean());
+    assertTrue(pick.path("reasons").toString().contains("Recurso:"));
+    var incomplete = second.get("/me/recommendations").path("items").get(0);
+    assertEquals("TO_CONFIRM", incomplete.path("status").asText());
+    assertTrue(incomplete.path("pending").toString().contains("Habilidad:"));
+    assertTrue(incomplete.path("pending").toString().contains("disponibilidad"));
+    assertTrue(first.get("/me/recommendations?page=1&size=1").path("items").isEmpty());
+    anon.error("GET", "/me/recommendations", null, 401);
     assertEquals(5, first.get(need + "/compatibility").path("criteria").size());
     assertEquals(1, first.get("/me/notifications?unreadOnly=true").path("items").size());
     assertEquals(1, first.get("/me/notifications/unread-count").path("count").asInt());
+    assertEquals(0, second.get("/me/notifications/unread-count").path("count").asInt());
     String notice = id(first.get("/me/notifications").path("items").get(0));
     assertEquals(
         "RESOURCE_NOT_FOUND",
@@ -361,6 +430,19 @@ class MvpHttpIntegrationTests {
       runnerUp.put(pending + "/commitment", null);
 
       db.jdbc.update(
+          "UPDATE needs SET starts_at=date_trunc('minute',now())+interval '1 hour',"
+              + " ends_at=date_trunc('minute',now())+interval '2 hours' WHERE id=?",
+          UUID.fromString(needId));
+      reminders.queueUpcoming();
+      reminders.queueUpcoming();
+      var pendingId = UUID.fromString(pending.substring("/applications/".length()));
+      assertEquals(1L, db.jdbc.queryForObject(
+          "SELECT count(*) FROM notifications WHERE notification_type='COMMITMENT_REMINDER' AND resource_id=?",
+          Long.class, pendingId));
+      assertEquals(1L, db.jdbc.queryForObject(
+          "SELECT count(*) FROM email_outbox WHERE template_key='COMMITMENT_REMINDER' AND payload->>'resourceId'=?",
+          Long.class, pendingId.toString()));
+      db.jdbc.update(
           "UPDATE needs SET starts_at=date_trunc('minute',now())-interval '2 hours',"
               + " ends_at=date_trunc('minute',now())-interval '1 hour' WHERE id=?",
           UUID.fromString(needId));
@@ -397,6 +479,12 @@ class MvpHttpIntegrationTests {
       assertEquals(2, owner.get(pending + "/feedback").size());
       owner.put(
           need + "/outcome", view("outcomeStatus", "FULFILLED", "summary", "Resultado privado"));
+      var metrics = admin.get("/admin/pilot-metrics");
+      assertEquals(1, metrics.path("offeredSlots").asInt());
+      assertEquals(1, metrics.path("filledSlots").asInt());
+      assertEquals(1, metrics.path("attended").asInt());
+      assertEquals(1, metrics.path("attendanceRecords").asInt());
+      assertFalse(metrics.path("meanMinutesToFirstConfirmation").isNull());
       assertFalse(anon.get(need).path("outcome").has("summary"));
 
       var bytes = new ByteArrayOutputStream();
@@ -628,10 +716,14 @@ class MvpHttpIntegrationTests {
             : exact.path(method.toLowerCase(Locale.ROOT));
     var result = resolve(info.path("responses").path(Integer.toString(status)));
     assertFalse(result.isMissingNode(), "Falta código " + status + " en contrato para " + target);
-    validate(
-        result.path("content").path("application/json").path("schema"),
-        body,
-        method + " " + target);
+    if (status == 204) {
+      assertTrue(response.body().isEmpty());
+    } else {
+      validate(
+          result.path("content").path("application/json").path("schema"),
+          body,
+          method + " " + target);
+    }
     if (status == 201)
       assertTrue(response.headers().firstValue("location").orElseThrow().startsWith("/api/v1/"));
     if (status < 300) successfulOperations.add(info.path("operationId").asText());

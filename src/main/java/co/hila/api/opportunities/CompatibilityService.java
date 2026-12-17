@@ -11,16 +11,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class CompatibilityService {
   private static final ZoneId BOGOTA = ZoneId.of("America/Bogota");
-  private static final List<String> PROFICIENCY = List.of("BASIC", "INTERMEDIATE", "ADVANCED");
+  private static final List<String> PROFICIENCY = List.of("BASIC", "INTERMEDIATE", "ADVANCED", "EXPERT");
   private final Database db;
 
   public CompatibilityService(Database db) {
     this.db = db;
-  }
-
-  boolean basic(UUID user, Map<String, Object> need) {
-    return !mode(user, need).get("status").equals("MISSING")
-        && !territory(user, need).get("status").equals("MISSING");
   }
 
   Map<String, Object> evaluate(
@@ -28,17 +23,24 @@ public class CompatibilityService {
       Map<String, Object> need,
       List<Map<String, Object>> skills,
       List<Map<String, Object>> resources) {
+    return view(
+        "needId", need.get("id"), "criteria", criteria(user, need, skills, resources),
+        "evaluatedAt", Instant.now().toString());
+  }
+
+  List<Map<String, Object>> criteria(
+      UUID user, Map<String, Object> need, List<Map<String, Object>> skills,
+      List<Map<String, Object>> resources) {
     var declaredSkills =
         db.jdbc.queryForList(
-            "SELECT skill_id,proficiency FROM volunteer_skills WHERE volunteer_id=?", user);
+            "SELECT skill_id,proficiency,language_level FROM volunteer_skills WHERE volunteer_id=? AND willing_to_use", user);
     var declaredResources =
         new HashSet<>(
             db.jdbc.queryForList(
                 "SELECT resource_id FROM volunteer_resources WHERE volunteer_id=?",
                 UUID.class,
                 user));
-    var criteria =
-        List.of(
+    return List.of(
             catalog(
                 "SKILLS",
                 "skill",
@@ -48,11 +50,7 @@ public class CompatibilityService {
                         .anyMatch(
                             declared ->
                                 id(skill, "skill").equals(declared.get("skill_id"))
-                                    && (skill.get("minimumProficiency") == null
-                                        || PROFICIENCY.indexOf(
-                                                Objects.toString(declared.get("proficiency"), ""))
-                                            >= PROFICIENCY.indexOf(
-                                                skill.get("minimumProficiency"))))),
+                                    && sufficientLevel(declared, (String) skill.get("minimumProficiency")))),
             schedule(user, need),
             mode(user, need),
             territory(user, need),
@@ -61,8 +59,14 @@ public class CompatibilityService {
                 "resource",
                 resources,
                 resource -> declaredResources.contains(id(resource, "resource"))));
-    return view(
-        "needId", need.get("id"), "criteria", criteria, "evaluatedAt", Instant.now().toString());
+  }
+
+  private boolean sufficientLevel(Map<String,Object> declared,String minimum) {
+    if (minimum==null) return true;
+    var languages=List.of("A1","A2","B1","B2","C1","C2");
+    var scale=languages.contains(minimum)?languages:PROFICIENCY;
+    var value=declared.get(languages.contains(minimum)?"language_level":"proficiency");
+    return value!=null && scale.indexOf(value)>=scale.indexOf(minimum);
   }
 
   private UUID id(Map<String, Object> item, String kind) {
@@ -130,6 +134,8 @@ public class CompatibilityService {
             "SELECT territory_id FROM volunteer_service_areas WHERE volunteer_id=?",
             UUID.class,
             user);
+    if (areas.isEmpty())
+      return criterion("TERRITORY", "MISSING", true, "Aún no indicas tus zonas de servicio.");
     var ancestors = lineage(target);
     if (areas.stream().anyMatch(ancestors::contains))
       return criterion(
@@ -157,6 +163,17 @@ public class CompatibilityService {
   }
 
   private Map<String, Object> schedule(UUID user, Map<String, Object> need) {
+    var preferences = db.one("SELECT unavailable_from,unavailable_until,weekly_hours FROM volunteer_profiles WHERE user_id=?", user);
+    var startDate = OpportunityService.stamp(need, "starts_at").atZone(BOGOTA).toLocalDate();
+    var endDate = OpportunityService.stamp(need, "ends_at").atZone(BOGOTA).toLocalDate();
+    if (preferences.get("unavailable_from") instanceof java.sql.Date from
+        && preferences.get("unavailable_until") instanceof java.sql.Date until
+        && !endDate.isBefore(from.toLocalDate()) && !startDate.isAfter(until.toLocalDate()))
+      return criterion("AVAILABILITY", "MISSING", true, "La actividad coincide con tu pausa temporal.");
+    if (preferences.get("weekly_hours") instanceof Number hoursLimit
+        && Duration.between(OpportunityService.stamp(need, "starts_at"),
+            OpportunityService.stamp(need, "ends_at")).toMinutes() > hoursLimit.longValue() * 60)
+      return criterion("AVAILABILITY", "PARTIAL", true, "La actividad supera las horas semanales que deseas aportar.");
     var hours =
         db.jdbc.queryForList(
             """
@@ -164,6 +181,8 @@ public class CompatibilityService {
             WHERE volunteer_id=? ORDER BY weekday,starts_at
             """,
             user);
+    if (hours.isEmpty())
+      return criterion("AVAILABILITY", "MISSING", true, "Aún no indicas tu disponibilidad.");
     ZonedDateTime cursor = OpportunityService.stamp(need, "starts_at").atZone(BOGOTA);
     ZonedDateTime end = OpportunityService.stamp(need, "ends_at").atZone(BOGOTA);
     boolean all = true;

@@ -100,13 +100,23 @@ public class OutboxWorker {
                 SELECT count(*) FROM volunteer_profiles p JOIN consents c ON c.user_id=p.user_id
                 JOIN needs n ON n.id=? JOIN causes a ON a.id=n.cause_id JOIN organizations o ON o.id=a.organization_id
                 WHERE p.user_id=? AND p.email_opportunity_alerts AND c.consent_type='OPPORTUNITY_ALERTS'
-                  AND c.revoked_at IS NULL AND n.status='PUBLISHED' AND o.verification_status='APPROVED'
+                  AND c.revoked_at IS NULL AND n.status='PUBLISHED' AND a.status='ACTIVE'
+                  AND o.verification_status='APPROVED'
+                  AND n.slots_required > (SELECT count(*) FROM applications ap WHERE ap.need_id=n.id
+                    AND ap.commitment_status IN ('CONFIRMED','COMPLETED','NO_SHOW'))
                   AND n.starts_at>now()
                 """,
                 Long.class,
                 UUID.fromString((String) row.get("resource_id")),
                 user)
             == 0) return null;
+    if (event == Event.COMMITMENT_REMINDER
+        && db.jdbc.queryForObject("""
+            SELECT count(*) FROM applications a JOIN needs n ON n.id=a.need_id
+            JOIN causes c ON c.id=n.cause_id JOIN organizations o ON o.id=c.organization_id
+            WHERE a.id=? AND a.volunteer_id=? AND a.commitment_status='CONFIRMED'
+              AND n.status='PUBLISHED' AND n.starts_at>now() AND o.verification_status='APPROVED'
+            """, Long.class, UUID.fromString((String) row.get("resource_id")), user) == 0) return null;
     message.setTo(recipients.get(0));
     message.setSubject(event.title);
     message.setText(

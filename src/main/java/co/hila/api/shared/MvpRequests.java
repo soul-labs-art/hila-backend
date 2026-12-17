@@ -1,6 +1,10 @@
 package co.hila.api.shared;
 
 import jakarta.validation.Valid;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import java.util.Set;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -59,7 +63,7 @@ public final class MvpRequests {
   public record NeedSkillInput(
       @NotNull UUID skillId,
       @NotNull Boolean required,
-      @Pattern(regexp = "^(?:BASIC|INTERMEDIATE|ADVANCED)$") String minimumProficiency) {}
+      @Pattern(regexp = "^(?:BASIC|INTERMEDIATE|ADVANCED|EXPERT|A1|A2|B1|B2|C1|C2)$") String minimumProficiency) {}
 
   public record NeedWrite(
       @NotNull @NotBlank @Size(max = 180) String title,
@@ -123,10 +127,45 @@ public final class MvpRequests {
       UUID parentId,
       @NotNull Boolean active) {}
 
-  public record VolunteerResourceInput(@NotNull UUID resourceId, @Size(max = 280) String details) {}
+  public record VolunteerResourceInput(@NotNull UUID resourceId, @Size(max = 280) String details,
+      @Size(max=4) List<@Pattern(regexp="PEOPLE|FOOD|DONATIONS|ANIMALS") String> transportUses) {
+    @JsonCreator(mode=JsonCreator.Mode.DELEGATING)
+    public static VolunteerResourceInput from(JsonNode node) {
+      checkFields(node,Set.of("resourceId","details"),Set.of("transportUses"));
+      var uses=node.get("transportUses");
+      if(uses!=null && !uses.isNull() && !uses.isArray()) throw new IllegalArgumentException("transportUses");
+      return new VolunteerResourceInput(value(node,"resourceId",UUID.class),value(node,"details",String.class),
+          uses==null || uses.isNull()?null:java.util.stream.StreamSupport.stream(uses.spliterator(),false)
+            .map(item->JsonMapper.builder().build().treeToValue(item,String.class)).toList());
+    }
+  }
 
   public record VolunteerSkillInput(
       @NotNull UUID skillId,
-      @Pattern(regexp = "^(?:BASIC|INTERMEDIATE|ADVANCED)$") String proficiency,
-      @Min(0) @Max(100) Integer yearsExperience) {}
+      @Pattern(regexp = "^(?:BASIC|INTERMEDIATE|ADVANCED|EXPERT)$") String proficiency,
+      @Min(0) @Max(100) Integer yearsExperience,
+      @Pattern(regexp="A1|A2|B1|B2|C1|C2") String languageLevel,
+      @Pattern(regexp="STUDENT|GRADUATE|PRACTICING") String professionalStatus,
+      Boolean willingToUse, Boolean willingToTeach, Boolean wantsToLearn,
+      @Size(max=280) String certification) {
+    @JsonCreator(mode=JsonCreator.Mode.DELEGATING)
+    public static VolunteerSkillInput from(JsonNode node) {
+      checkFields(node,Set.of("skillId","proficiency","yearsExperience"),
+          Set.of("languageLevel","professionalStatus","willingToUse","willingToTeach","wantsToLearn","certification"));
+      return new VolunteerSkillInput(value(node,"skillId",UUID.class),value(node,"proficiency",String.class),
+          value(node,"yearsExperience",Integer.class),value(node,"languageLevel",String.class),
+          value(node,"professionalStatus",String.class),value(node,"willingToUse",Boolean.class),
+          value(node,"willingToTeach",Boolean.class),value(node,"wantsToLearn",Boolean.class),
+          value(node,"certification",String.class));
+    }
+  }
+  private static void checkFields(JsonNode node,Set<String> required,Set<String> optional) {
+    if(!node.isObject() || required.stream().anyMatch(key->!node.has(key))
+        || node.properties().stream().anyMatch(entry->!required.contains(entry.getKey()) && !optional.contains(entry.getKey())))
+      throw new IllegalArgumentException("Campos de capacidad inválidos");
+  }
+  private static <T> T value(JsonNode node,String key,Class<T> type) {
+    var value=node.get(key);
+    return value==null || value.isNull()?null:JsonMapper.builder().build().treeToValue(value,type);
+  }
 }

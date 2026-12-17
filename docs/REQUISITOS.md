@@ -78,3 +78,11 @@ Pagos, manejo de dinero, rescate de alimentos perecederos, cadena de custodia, c
 ## Perfiles públicos básicos
 
 La persona puede publicar u ocultar voluntariamente su perfil básico; el estado inicial es privado. La vista pública excluye correo, educación y preferencias privadas. Las organizaciones también controlan visibilidad y solo pueden hacerse públicas tras aprobación administrativa; no se publica NIT, información del representante ni contexto de revisión. Ambas vistas admiten avatar/logotipo y portada editables. Ocultar el perfil retira también el acceso público a sus imágenes. No hay directorio de personas, seguidores, ranking ni publicaciones sociales en esta entrega.
+
+## Ampliación del perfil voluntario
+
+El perfil se edita por secciones independientes. La selección de habilidades combina búsqueda, categorías y etiquetas. Cada habilidad conserva nivel general, experiencia, nivel de idioma o situación profesional cuando corresponde, voluntad de usarla o enseñarla, interés en aprender y certificación declarada. Los recursos materiales tienen selección propia y permiten declarar usos de transporte. Estos datos adicionales son privados.
+
+La disponibilidad combina una matriz semanal con horas exactas. La persona declara horas semanales, frecuencia ocasional o recurrente y una pausa temporal por intervalo de fechas. Las causas de interés y tipos de participación usan los mismos valores que las convocatorias. Sus coincidencias mejoran el orden como características deseables. Las pausas y un compromiso superior a las horas declaradas se explican como requisitos por confirmar.
+
+Los requisitos de idiomas pueden expresar un mínimo A1–C2. La compatibilidad consulta el nivel de idioma declarado, de modo que B1 no satisface un requisito B2. Las certificaciones y la situación profesional permanecen como declaraciones de la persona.

@@ -1,6 +1,6 @@
 # Contrato HTTP del MVP
 
-La fuente de verdad es [openapi/hila-v1.json](../openapi/hila-v1.json), OpenAPI 3.0.3, versión `1.0.0`. Define las 95 operaciones del MVP implementadas, sus permisos (`x-access`) y su estado de implementación.
+La fuente de verdad es [openapi/hila-v1.json](../openapi/hila-v1.json), OpenAPI 3.0.3, versión `1.0.0`. Define las 106 operaciones del MVP implementadas, sus permisos (`x-access`) y su estado de implementación.
 
 El contrato permite preparar formularios, tipos y estados de interfaz. La entrega funcional sigue el orden de [PRIMER_FLUJO_VERTICAL.md](PRIMER_FLUJO_VERTICAL.md). No anunciar funciones disponibles hasta que funcionen contra la API real.
 

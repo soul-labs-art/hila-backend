@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.function.Function;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -29,17 +30,20 @@ public class OpportunityService {
   private final ProfileService profiles;
   private final NotificationService notifications;
   private final CompatibilityService compatibility;
+  private final BiographyAffinity biographyAffinity;
 
   public OpportunityService(
       MvpStore store,
       ProfileService profiles,
       NotificationService notifications,
-      CompatibilityService compatibility) {
+      CompatibilityService compatibility,
+      BiographyAffinity biographyAffinity) {
     this.db = store.db;
     this.store = store;
     this.profiles = profiles;
     this.notifications = notifications;
     this.compatibility = compatibility;
+    this.biographyAffinity = biographyAffinity;
   }
 
   private Map<String, Object> cause(UUID id) {
@@ -235,6 +239,124 @@ public class OpportunityService {
                 """,
                 territory);
     return store.page(filter, "n.starts_at,n.id", page, size, row -> needView(row, false));
+  }
+
+  private record Recommendation(
+      Map<String, Object> row, List<String> reasons, List<String> pending, int preferredMatches) {}
+
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public Map<String, Object> listRecommendations(UUID actor, int page, int size) {
+    if (page < 0 || size < 1 || size > 100) throw ApiFailure.invalid("Paginación fuera de rango.");
+    profiles.profile(actor);
+    var rows = db.jdbc.queryForList(
+        NEEDS + """
+        WHERE n.status='PUBLISHED' AND c.status='ACTIVE' AND o.verification_status='APPROVED'
+          AND n.starts_at > now()
+          AND n.slots_required > (SELECT count(*) FROM applications a WHERE a.need_id=n.id
+            AND a.commitment_status IN ('CONFIRMED','COMPLETED','NO_SHOW'))
+          AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.need_id=n.id AND a.volunteer_id=?)
+        """, actor);
+    Comparator<Recommendation> rulesOrder =
+        Comparator.comparing((Recommendation entry) -> !entry.pending().isEmpty())
+            .thenComparing(Comparator.comparingInt(Recommendation::preferredMatches).reversed());
+    Comparator<Recommendation> byDate = Comparator
+        .comparing((Recommendation entry) -> stamp(entry.row(), "starts_at"))
+        .thenComparing(entry -> recommendationId(entry));
+    var recommendations = rows.stream()
+        .map(row -> recommendation(actor, row))
+        .sorted(rulesOrder.thenComparing(byDate))
+        .toList();
+    var affinity = affinityScores(actor, recommendations);
+    Comparator<Recommendation> byAffinity =
+        Comparator.comparingDouble((Recommendation entry) ->
+            affinity.getOrDefault(recommendationId(entry), 0.0)).reversed();
+
+    var items = recommendations.stream().sorted(rulesOrder.thenComparing(byAffinity).thenComparing(byDate)).skip((long) page * size).limit(size)
+        .map(entry -> view(
+            "need", needView(entry.row(), false),
+            "status", entry.pending().isEmpty() ? "MATCH" : "TO_CONFIRM",
+            "reasons", entry.reasons(),
+            "pending", entry.pending(),
+            "biographyAffinity", affinity.containsKey(recommendationId(entry))))
+        .toList();
+    return view("items", items, "page", page, "size", size, "totalElements", recommendations.size(),
+        "totalPages", (recommendations.size() + (long) size - 1) / size);
+  }
+
+  private UUID recommendationId(Recommendation entry) {
+    return (UUID) entry.row().get("id");
+  }
+
+  private Map<UUID, Double> affinityScores(UUID actor, List<Recommendation> recommendations) {
+    if (!biographyAffinity.available() || recommendations.isEmpty()) return Map.of();
+    var biographies = db.jdbc.queryForList("""
+        SELECT biography FROM volunteer_profiles
+        WHERE user_id=? AND biography_affinity_enabled AND biography IS NOT NULL
+        """, String.class, actor);
+    if (biographies.isEmpty() || biographies.get(0).isBlank()) return Map.of();
+
+    var publicText = new LinkedHashMap<UUID, String>();
+    recommendations.stream().limit(24).forEach(entry -> {
+      var opportunity = entry.row();
+      publicText.put(recommendationId(entry),
+          opportunity.get("title") + ". " + opportunity.get("summary") + ". " + opportunity.get("description"));
+    });
+    return biographyAffinity.score(biographies.get(0), publicText);
+  }
+
+  private Recommendation recommendation(UUID actor, Map<String, Object> row) {
+    UUID id = (UUID) row.get("id");
+    return recommendation(actor, row, skills(id), resources(id));
+  }
+
+  private Recommendation recommendation(UUID actor, Map<String, Object> row,
+      List<Map<String, Object>> skills, List<Map<String, Object>> resources) {
+    var criteria = compatibility.criteria(actor, row, skills, resources);
+    var reasons = new ArrayList<String>();
+    var pending = new ArrayList<String>();
+    int preferredMatches = explainCatalog(skills, "skill", criteria.get(0), reasons, pending)
+        + explainCatalog(resources, "resource", criteria.get(4), reasons, pending);
+    for (var criterion : criteria.subList(1, 4)) {
+      String reason = (String) criterion.get("reason");
+      switch ((String) criterion.get("status")) {
+        case "MATCH" -> reasons.add(reason);
+        case "MISSING", "PARTIAL" -> pending.add(reason);
+        default -> { }
+      }
+    }
+    var preferences = db.one("""
+        SELECT ?=ANY(cause_interests) AS cause_match, ?=ANY(participation_types) AS type_match,
+          participation_frequency=? AS frequency_match FROM volunteer_profiles WHERE user_id=?
+        """, row.get("social_cause"),row.get("participation_type"),row.get("participation_frequency"),actor);
+    if (Boolean.TRUE.equals(preferences.get("cause_match"))) {
+      reasons.add("La causa coincide con tus intereses."); preferredMatches++;
+    }
+    if (Boolean.TRUE.equals(preferences.get("type_match"))) {
+      reasons.add("El tipo de participación coincide con tus preferencias."); preferredMatches++;
+    }
+    if (Boolean.TRUE.equals(preferences.get("frequency_match"))) {
+      reasons.add("La frecuencia coincide con el compromiso que prefieres."); preferredMatches++;
+    }
+    return new Recommendation(row, reasons, pending, preferredMatches);
+  }
+
+  private int explainCatalog(
+      List<Map<String, Object>> entries, String kind, Map<String, Object> criterion,
+      List<String> reasons, List<String> pending) {
+    var matched = (List<?>) criterion.get("matchedIds");
+    int preferredMatches = 0;
+    for (var entry : entries) {
+      var catalogEntry = (Map<?, ?>) entry.get(kind);
+      boolean required = Boolean.TRUE.equals(entry.get("required"));
+      String label = ("skill".equals(kind) ? "Habilidad: " : "Recurso: ") + catalogEntry.get("name");
+      if (matched.contains(catalogEntry.get("id"))) {
+        reasons.add(label);
+        if (!required) preferredMatches++;
+      } else if (required) {
+        pending.add("Por confirmar · " + label);
+      }
+    }
+    return preferredMatches;
   }
 
   public Map<String, Object> getPublicNeed(UUID id) {
@@ -619,10 +741,12 @@ public class OpportunityService {
               AND u.status='ACTIVE' AND u.email_verified_at IS NOT NULL
             """,
             UUID.class);
+    var needSkills = skills(id);
+    var needResources = resources(id);
     var team = new HashSet<>(notifications.team((UUID) row.get("organization_id")));
     var recipients =
         candidates.stream()
-            .filter(user -> !team.contains(user) && compatibility.basic(user, row))
+            .filter(user -> !team.contains(user) && recommendation(user, row, needSkills, needResources).pending().isEmpty())
             .toList();
     notifications.emit(
         recipients, Event.NEW_OPPORTUNITY, id, "Revisa si esta actividad se ajusta a tu perfil.");
