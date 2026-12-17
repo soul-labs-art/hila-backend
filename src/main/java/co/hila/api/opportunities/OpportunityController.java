@@ -94,6 +94,15 @@ public class OpportunityController {
         q, territoryId, modality, skillId, startsFrom, startsTo, page, size);
   }
 
+  @GetMapping("/me/recommendations")
+  @Operation(operationId = "listMyRecommendations")
+  public Map<String, Object> listMyRecommendations(
+      Authentication actor,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size) {
+    return service.listRecommendations(identity.active(actor.getName()), page, size);
+  }
+
   @GetMapping("/needs/{needId}")
   @Operation(operationId = "getPublicNeed")
   public Map<String, Object> getPublicNeed(@PathVariable UUID needId) {

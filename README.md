@@ -8,7 +8,7 @@ Este repositorio contiene el backend de Hila: API, reglas de negocio y persisten
 
 Este servicio es dueño del contrato HTTP, la autorización, las reglas del dominio y el esquema PostgreSQL. Flyway gestiona las migraciones. No contiene la interfaz web.
 
-El backend implementa las 95 operaciones del MVP, desde la cuenta y los perfiles hasta la publicación de oportunidades, postulaciones, cupos, cierre, evidencias, feedback, notificaciones y administración. Spring Security aplica sesión JDBC, CSRF y roles de plataforma. Los servicios comprueban la cuenta, la organización y el permiso sobre cada recurso privado.
+El backend implementa las 106 operaciones del MVP, desde la cuenta y los perfiles hasta la publicación de oportunidades, postulaciones, cupos, cierre, evidencias, feedback, notificaciones y administración. Spring Security aplica sesión JDBC, CSRF y roles de plataforma. Los servicios comprueban la cuenta, la organización y el permiso sobre cada recurso privado.
 
 El [contrato OpenAPI 1.0.0](openapi/hila-v1.json) es la fuente para la [entrega al frontend](docs/ENTREGA_FRONTEND.md) y la generación de sus tipos. Consulta las [reglas de acceso y transiciones](docs/API_CONTRACT.md). Swagger describe los controladores del servidor local.
 
@@ -35,6 +35,17 @@ Compose construye la imagen de la API desde el [Dockerfile](Dockerfile) y levant
 - PostgreSQL para conexiones locales: `127.0.0.1:5433` (solo loopback)
 
 Compose conserva los datos en el volumen `postgres_data`. `docker compose down` detiene los servicios y conserva ese volumen; `docker compose down -v` también elimina la base local.
+
+## Afinidad por presentación en local
+
+Para probar la afinidad en desarrollo, prepara en una carpeta local `model_optimized.onnx` y `tokenizer.json` de [la distribución ONNX de MiniLM multilingüe](https://huggingface.co/qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q). El modelo se monta en modo de solo lectura y no se incluye en la imagen.
+
+```powershell
+$env:HILA_AFFINITY_MODEL_PATH = 'C:/ruta/al/modelo'
+docker compose -f compose.yaml -f compose.affinity.yaml up -d --build
+```
+
+Crea un perfil y activa «Usar mi presentación» en Privacidad y avisos. El backend calcula afinidad localmente y la usa dentro del mismo grupo de compatibilidad. Para limitar el trabajo de inferencia, solo compara las 24 primeras candidatas del orden por reglas. Si el modelo no está disponible, el orden por reglas sigue funcionando. La configuración habitual de Compose y Railway mantiene desactivada la inferencia hasta montar el modelo.
 
 ## Piloto en Railway
 
@@ -64,6 +75,10 @@ para pruebas aisladas; no recibe el correo enviado por Brevo. Su base persiste
 en `/data` y su acceso se configura con `MP_UI_AUTH`.
 
 No activar `prod` sin cumplir los requisitos de producción descritos abajo.
+
+## Perfil voluntario ampliado
+
+El perfil tiene seis secciones editables de forma independiente, búsqueda y selección por categorías, caracterización de habilidades y recursos, matriz semanal con horas exactas y preferencias personales. Las convocatorias pueden declarar causa social, tipo y frecuencia. Los niveles de idioma se comparan mediante A1–C2.
 
 ## Pruebas locales
 

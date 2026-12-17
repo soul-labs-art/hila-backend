@@ -13,4 +13,4 @@ Estos documentos describen el dominio y la implementación del servidor. Si una 
 La identidad visual y las reglas de interfaz pertenecen a [hila-frontend](https://github.com/soul-labs-art/hila-frontend/tree/main/docs) y su [sistema visual](https://github.com/soul-labs-art/hila-frontend/blob/main/design-system/MASTER.md).
 
 
-La entrega actual cubre las 95 operaciones del MVP. El modelo llega a Flyway V4. Consulta la [guía de integración para frontend](ENTREGA_FRONTEND.md).
+La entrega actual cubre las 106 operaciones del MVP. El modelo llega a Flyway V7, con preferencias de afinidad independientes de la publicación del perfil. Incluye el catálogo inicial de capacidades, reportes privados y el registro de recordatorios. Consulta la [guía de integración para frontend](ENTREGA_FRONTEND.md).

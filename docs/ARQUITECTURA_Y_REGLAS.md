@@ -58,7 +58,19 @@ Prefijo `/api/v1`. Grupos principales: `/auth`, `/me`, `/organizations`, `/admin
 
 La compatibilidad se calcula al consultar una necesidad y devuelve criterios cumplidos/faltantes, sin guardar una puntuación opaca. Los filtros incluyen estado publicable, cupo, disponibilidad, modalidad, territorio, habilidades requeridas y recursos marcados como obligatorios. Criterios deseables solo ayudan a ordenar sugerencias. Coordinación decide cada asignación.
 
+La vista privada «Para ti» incluye convocatorias futuras con cupos de organizaciones aprobadas y causas activas. Omite convocatorias a las que la persona ya se postuló. Primero muestra las que cumplen los criterios obligatorios, luego las que tienen datos o requisitos por confirmar. En cada grupo prioriza las coincidencias deseables y la fecha. Los catálogos iniciales incluyen habilidades y recursos que la administración puede mantener.
+
 Necesidad: `DRAFT → PUBLISHED → CLOSED | CANCELLED`. Postulación: `APPLIED → ACCEPTED | REJECTED | WITHDRAWN`. Al aceptar y confirmar, una transacción comprueba el cupo y actualiza la misma postulación. Su `commitment_status` pasa por `NOT_CONFIRMED → CONFIRMED → COMPLETED | NO_SHOW | CANCELLED`. `participation_records` conserva las horas y su verificación; el historial de auditoría registra los cambios. Resultado de la necesidad: `FULFILLED | PARTIAL | NOT_FULFILLED`, con resumen registrado por la organización.
+
+## Operación del piloto
+
+Las cuentas activas y verificadas pueden reportar una oportunidad que se haya publicado. Cada cuenta registra un reporte por oportunidad. Solo administración puede leer el texto, consultar reportes pendientes y registrar una resolución. El tablero usa actividades publicadas o cerradas, excluye canceladas y muestra cupos ocupados, tiempo medio hasta la primera confirmación y asistencia ya registrada.
+
+El sistema prepara un recordatorio por compromiso confirmado en las 24 horas anteriores a la actividad. Guarda el aviso interno y su correo en una transacción, y comprueba de nuevo la vigencia del compromiso antes de enviar el correo. Los avisos de oportunidades nuevas respetan el consentimiento de correo y usan los requisitos obligatorios de «Para ti».
+
+### Evaluación de afinidad de texto
+
+La presentación del perfil se evalúa primero con ejemplos sintéticos en español. `scripts/evaluate_affinity.py` usa los pesos ONNX locales de `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` y FastEmbed 0.7.4 en un entorno separado del backend. Compara el primer resultado con una base léxica y detecta si una oportunidad asociada a una negación o un recurso ajeno supera el umbral de afinidad. En seis casos sintéticos, el modelo acertó el primer resultado y los dos negativos quedaron por debajo del umbral. Estos casos no sustituyen la revisión con un conjunto más amplio antes de activar la función en el piloto. La prueba no procesa perfiles de Hila. Para probar la afinidad desde el producto se configura el modelo ONNX local y cada persona autoriza por separado el uso de su presentación. El texto de la presentación y su vector viven solo durante la consulta; se guardan temporalmente en memoria únicamente vectores de convocatorias públicas. La afinidad no altera los requisitos obligatorios ni los avisos por correo.
 
 ## Flujo de trabajo del equipo
 

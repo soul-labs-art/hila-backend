@@ -4170,6 +4170,666 @@
         }
       }
     },
+    "/needs/{needId}/reports": {
+      "post": {
+        "operationId": "reportOpportunity",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Reportar una oportunidad",
+        "description": "Reportar una oportunidad.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "204": {
+            "description": "Reporte recibido."
+          }
+        },
+        "parameters": [
+          {
+            "name": "needId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpportunityReportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/opportunity-reports": {
+      "get": {
+        "operationId": "listOpportunityReports",
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Consultar reportes privados",
+        "description": "Consultar reportes privados.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Administración de plataforma.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityReportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "OPEN",
+              "enum": [
+                "OPEN",
+                "RESOLVED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/admin/opportunity-reports/{reportId}/resolution": {
+      "put": {
+        "operationId": "resolveOpportunityReport",
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Resolver un reporte",
+        "description": "Resolver un reporte.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Administración de plataforma.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpportunityReportResolution"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilot-metrics": {
+      "get": {
+        "operationId": "getPilotMetrics",
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Consultar indicadores agregados",
+        "description": "Consultar indicadores agregados.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Administración de plataforma.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotMetrics"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/needs/{needId}/profile-preferences": {
+      "get": {
+        "operationId": "getOpportunityProfilePreferences",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Consultar preferencias de convocatoria",
+        "description": "Consultar preferencias de convocatoria. Acceso por membresía de la organización y coordinación para editar.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada y perfil voluntario propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityProfilePreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "needId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putOpportunityProfilePreferences",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Guardar preferencias de convocatoria",
+        "description": "Guardar preferencias de convocatoria. Acceso por membresía de la organización y coordinación para editar.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada y perfil voluntario propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityProfilePreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpportunityProfilePreferences"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "needId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/me/profile-preferences": {
+      "get": {
+        "operationId": "getMyProfilePreferences",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Consultar preferencias del perfil",
+        "description": "Consultar preferencias del perfil. Solo datos del perfil propio.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada y perfil voluntario propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putMyProfilePreferences",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Guardar preferencias del perfil",
+        "description": "Guardar preferencias del perfil. Solo datos del perfil propio.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada y perfil voluntario propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePreferences"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/biography-affinity": {
+      "get": {
+        "operationId": "getBiographyAffinity",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Consultar preferencia de afinidad por presentación",
+        "description": "Disponibilidad del modelo local y elección de la persona. La afinidad empieza desactivada.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada y perfil voluntario propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiographyAffinityPreference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putBiographyAffinity",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Cambiar preferencia de afinidad por presentación",
+        "description": "Activa o desactiva el uso de la presentación para ordenar oportunidades.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada y perfil voluntario propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiographyAffinityPreference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/recommendations": {
+      "get": {
+        "operationId": "listMyRecommendations",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Listar recomendaciones para mi perfil",
+        "description": "Actividades futuras con cupos, agrupadas por compatibilidad y ordenadas por requisitos deseables satisfechos y fecha.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada; recurso propio.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
     "/needs/{needId}/compatibility": {
       "get": {
         "operationId": "getCompatibility",
@@ -7678,7 +8338,8 @@
             "enum": [
               "BASIC",
               "INTERMEDIATE",
-              "ADVANCED"
+              "ADVANCED",
+            "EXPERT"
             ],
             "nullable": true
           },
@@ -7686,6 +8347,44 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
+            "nullable": true
+          },
+          "languageLevel": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "nullable": true
+          },
+          "professionalStatus": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "GRADUATE",
+              "PRACTICING"
+            ],
+            "nullable": true
+          },
+          "willingToUse": {
+            "type": "boolean",
+            "default": true
+          },
+          "willingToTeach": {
+            "type": "boolean",
+            "default": false
+          },
+          "wantsToLearn": {
+            "type": "boolean",
+            "default": false
+          },
+          "certification": {
+            "type": "string",
+            "maxLength": 280,
             "nullable": true
           }
         },
@@ -7707,7 +8406,8 @@
             "enum": [
               "BASIC",
               "INTERMEDIATE",
-              "ADVANCED"
+              "ADVANCED",
+            "EXPERT"
             ],
             "nullable": true
           },
@@ -7715,6 +8415,44 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
+            "nullable": true
+          },
+          "languageLevel": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "nullable": true
+          },
+          "professionalStatus": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "GRADUATE",
+              "PRACTICING"
+            ],
+            "nullable": true
+          },
+          "willingToUse": {
+            "type": "boolean",
+            "default": true
+          },
+          "willingToTeach": {
+            "type": "boolean",
+            "default": false
+          },
+          "wantsToLearn": {
+            "type": "boolean",
+            "default": false
+          },
+          "certification": {
+            "type": "string",
+            "maxLength": 280,
             "nullable": true
           }
         },
@@ -7761,6 +8499,19 @@
             "type": "string",
             "maxLength": 280,
             "nullable": true
+          },
+          "transportUses": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "PEOPLE",
+                "FOOD",
+                "DONATIONS",
+                "ANIMALS"
+              ]
+            }
           }
         },
         "required": [
@@ -7779,6 +8530,19 @@
             "type": "string",
             "maxLength": 280,
             "nullable": true
+          },
+          "transportUses": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "PEOPLE",
+                "FOOD",
+                "DONATIONS",
+                "ANIMALS"
+              ]
+            }
           }
         },
         "required": [
@@ -8400,9 +9164,8 @@
           "minimumProficiency": {
             "type": "string",
             "enum": [
-              "BASIC",
-              "INTERMEDIATE",
-              "ADVANCED"
+              "BASIC", "INTERMEDIATE", "ADVANCED", "EXPERT",
+              "A1", "A2", "B1", "B2", "C1", "C2"
             ],
             "nullable": true
           }
@@ -8449,9 +9212,8 @@
           "minimumProficiency": {
             "type": "string",
             "enum": [
-              "BASIC",
-              "INTERMEDIATE",
-              "ADVANCED"
+              "BASIC", "INTERMEDIATE", "ADVANCED", "EXPERT",
+              "A1", "A2", "B1", "B2", "C1", "C2"
             ],
             "nullable": true
           }
@@ -9058,6 +9820,345 @@
           "reason",
           "matchedIds",
           "missingIds"
+        ]
+      },
+      "OpportunityReportRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "OpportunityReportResolution": {
+        "type": "object",
+        "required": [
+          "resolution"
+        ],
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "OpportunityReport": {
+        "type": "object",
+        "required": [
+          "id",
+          "needId",
+          "needTitle",
+          "reason",
+          "createdAt",
+          "resolvedAt",
+          "resolution"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "needId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "needTitle": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "OpportunityReportPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpportunityReport"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "PilotMetrics": {
+        "type": "object",
+        "required": [
+          "opportunities",
+          "offeredSlots",
+          "filledSlots",
+          "meanMinutesToFirstConfirmation",
+          "attended",
+          "attendanceRecords"
+        ],
+        "properties": {
+          "opportunities": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offeredSlots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "filledSlots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "meanMinutesToFirstConfirmation": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "attended": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attendanceRecords": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "OpportunityProfilePreferences": {
+        "type": "object",
+        "required": [
+          "socialCause",
+          "participationType",
+          "participationFrequency"
+        ],
+        "properties": {
+          "socialCause": {
+            "type": "string",
+            "enum": [
+              "EDUCATION",
+              "ENVIRONMENT",
+              "ANIMALS",
+              "CULTURE",
+              "INCLUSION",
+              "COMMUNITY",
+              "WELLBEING"
+            ],
+            "nullable": true
+          },
+          "participationType": {
+            "type": "string",
+            "enum": [
+              "FIELD",
+              "TEACHING",
+              "PROFESSIONAL"
+            ],
+            "nullable": true
+          },
+          "participationFrequency": {
+            "type": "string",
+            "enum": [
+              "OCCASIONAL",
+              "RECURRING"
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "ProfilePreferences": {
+        "type": "object",
+        "required": [
+          "causes",
+          "weeklyHours",
+          "frequency",
+          "types",
+          "unavailableFrom",
+          "unavailableUntil"
+        ],
+        "properties": {
+          "causes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "EDUCATION",
+                "ENVIRONMENT",
+                "ANIMALS",
+                "CULTURE",
+                "INCLUSION",
+                "COMMUNITY",
+                "WELLBEING"
+              ]
+            }
+          },
+          "weeklyHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "nullable": true
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "OCCASIONAL",
+              "RECURRING"
+            ],
+            "nullable": true
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FIELD",
+                "TEACHING",
+                "PROFESSIONAL"
+              ]
+            }
+          },
+          "unavailableFrom": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "unavailableUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "BiographyAffinityPreference": {
+        "type": "object",
+        "required": [
+          "available",
+          "enabled"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Recommendation": {
+        "type": "object",
+        "required": [
+          "need",
+          "status",
+          "reasons",
+          "pending",
+          "biographyAffinity"
+        ],
+        "properties": {
+          "need": {
+            "$ref": "#/components/schemas/PublicNeed"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "TO_CONFIRM"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "biographyAffinity": {
+            "type": "boolean",
+            "description": "La presentación aportó una señal adicional al orden."
+          }
+        }
+      },
+      "RecommendationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
         ]
       },
       "Compatibility": {
@@ -9667,6 +10768,7 @@
               "APPLICATION_RECEIVED",
               "APPLICATION_DECIDED",
               "COMMITMENT_CONFIRMED",
+          "COMMITMENT_REMINDER",
               "COMMITMENT_CANCELLED",
               "NEED_UPDATED",
               "NEED_CANCELLED",

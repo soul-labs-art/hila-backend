@@ -112,3 +112,9 @@ La validación de actualización desde V2 conserva cuentas, perfiles, organizaci
 `users.session_version` comienza en cero y se incrementa al revocar sesiones por recuperación de contraseña o suspensión. Las sesiones existentes de cuentas activas sin versión explícita se interpretan como versión cero.
 
 `participation_records.attendance` distingue asistencia e inasistencia y se completa a partir del compromiso de la postulación en los datos previos. `needs.cancellation_reason` conserva el motivo registrado al cancelar una necesidad. Los índices de fecha cubren la bandeja de notificaciones y la consulta de auditoría.
+
+## Perfil ampliado V8 y V9
+
+V8 amplía volunteer_profiles con intereses, compromiso semanal, frecuencia, tipos y pausa temporal. volunteer_skills guarda caracterización y voluntad de compartir cada habilidad. volunteer_resources guarda los usos de transporte. El nivel EXPERT se incorpora a habilidades declaradas y requisitos de convocatorias. V9 agrega causa social, tipo y frecuencia de participación a needs.
+
+V10 permite requisitos de idioma A1–C2 en need_skills. La comparación usa language_level para estos requisitos y proficiency para niveles generales.

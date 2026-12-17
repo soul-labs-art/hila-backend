@@ -23,6 +23,7 @@ public class NotificationService {
     APPLICATION_RECEIVED("Recibiste una postulación", "APPLICATION", true),
     APPLICATION_DECIDED("Respondieron a tu postulación", "APPLICATION", true),
     COMMITMENT_CONFIRMED("Se confirmó un compromiso", "APPLICATION", true),
+    COMMITMENT_REMINDER("Tu actividad se acerca", "APPLICATION", true),
     COMMITMENT_CANCELLED("Se canceló un compromiso", "APPLICATION", true),
     NEED_UPDATED("Cambió una actividad", "NEED", true),
     NEED_CANCELLED("Se canceló una actividad", "NEED", true),

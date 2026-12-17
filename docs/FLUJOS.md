@@ -57,3 +57,7 @@ La formalidad jurídica no es requisito universal del piloto: un colectivo comun
 ## Perfil básico y publicación voluntaria
 
 Después de verificar correo e iniciar sesión, la cuenta elige completar su perfil voluntario, registrar una organización o realizar ambas acciones. Los perfiles se guardan privados y admiten edición, avatar/logotipo y portada. La persona previsualiza qué información será pública y decide publicar u ocultar. La organización espera aprobación antes de publicar; ante `MORE_INFO` puede completar contexto y reenviar la solicitud. Las vistas públicas no muestran datos privados y las imágenes respetan el mismo control de visibilidad.
+
+## Configuración modular del perfil
+
+Después de guardar Sobre mí, la persona puede recorrer Mis causas, Mis habilidades, Mis recursos, Mi disponibilidad y Mis preferencias. Cada sección guarda por separado y permite volver directamente. Las horas exactas se despliegan desde la matriz semanal. El último paso ofrece abrir Para ti. La organización puede clasificar el borrador con causa social, tipo y frecuencia para mejorar las recomendaciones.

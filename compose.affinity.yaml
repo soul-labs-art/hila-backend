@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      HILA_AFFINITY_MODEL_DIRECTORY: /models/affinity
+    volumes:
+      - type: bind
+        source: ${HILA_AFFINITY_MODEL_PATH:?Define la carpeta que contiene el modelo local}
+        target: /models/affinity
+        read_only: true
