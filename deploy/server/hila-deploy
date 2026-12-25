@@ -16,7 +16,9 @@ esac
 [ "${#sha}" -eq 40 ] || { echo "invalid commit" >&2; exit 2; }
 
 # Both repositories share one stack: run one deploy at a time.
-exec 9>/run/lock/hila-deploy.lock
+# Only root can open this file, so no other account can hold the lock.
+( umask 077 && : >>/run/hila-deploy.lock )
+exec 9>>/run/hila-deploy.lock
 flock -w 1200 9 || { echo "another deploy is still running" >&2; exit 1; }
 
 cd "$repo"
@@ -29,8 +31,8 @@ echo "deploying $1 $(git rev-parse --short HEAD)"
 
 cd "$root/hila-backend/deploy"
 # Build first: if it fails, the running version stays up.
-docker compose -f compose.prod.yaml build --quiet
-docker compose -f compose.prod.yaml up -d
+timeout 1200 docker compose -f compose.prod.yaml build --quiet
+timeout 300 docker compose -f compose.prod.yaml up -d
 
 tries=0
 until curl -fsS -m 5 -o /dev/null "$url/api/v1/health" 2>/dev/null &&

@@ -10,7 +10,7 @@ Si la construcción falla, sigue en línea la versión anterior. Si Hila no resp
 
 ## Trabajo diario
 
-- Las ramas `feat/...`, `fix/...` y `docs/...` se integran por pull request a `dev`. No despliega nada.
+- Las ramas `feat/...`, `fix/...` y `docs/...` se integran por pull request a `dev`, con squash. No despliega nada.
 - Para publicar, se abre un pull request de `dev` a `main`. Cuando sus verificaciones pasen, se adelanta `main` hasta `dev`:
 
   ```bash
@@ -20,6 +20,8 @@ Si la construcción falla, sigue en línea la versión anterior. Si Hila no resp
 
   GitHub marca el pull request como integrado. No uses los botones de squash o rebase para este paso: crean commits nuevos y las dos ramas se separan.
 - Si un cambio toca ambos repositorios, se publica primero el backend.
+- Cada despliegue construye los dos repositorios. Si uno queda roto, los despliegues del otro también fallan hasta corregirlo.
+- Si se publica varias veces seguidas, GitHub puede cancelar un despliegue en espera. Revisa que el último commit tenga su `deploy` en verde; si no, vuelve a ejecutar ese job.
 
 ## Qué no se actualiza solo
 
