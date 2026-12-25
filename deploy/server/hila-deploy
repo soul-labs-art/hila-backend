@@ -1,0 +1,44 @@
+#!/bin/sh
+# Deploy one commit of main. Installed as /usr/local/sbin/hila-deploy and called by GitHub Actions over SSH.
+# Usage: hila-deploy <backend|frontend> <commit>
+set -eu
+root=/opt/hila
+url=https://hila.soul-labs.art
+
+case ${1:-} in
+  backend | frontend) repo=$root/hila-$1 ;;
+  *) echo "unknown repository" >&2; exit 2 ;;
+esac
+sha=${2:-}
+case $sha in
+  *[!0-9a-f]*) echo "invalid commit" >&2; exit 2 ;;
+esac
+[ "${#sha}" -eq 40 ] || { echo "invalid commit" >&2; exit 2; }
+
+# Both repositories share one stack: run one deploy at a time.
+exec 9>/run/lock/hila-deploy.lock
+flock -w 1200 9 || { echo "another deploy is still running" >&2; exit 1; }
+
+cd "$repo"
+[ "$(git symbolic-ref --short HEAD)" = main ] || { echo "$repo is not on main" >&2; exit 1; }
+git fetch --quiet origin main
+git merge-base --is-ancestor "$sha" origin/main || { echo "commit is not on main" >&2; exit 1; }
+# Moves forward only. An older run cannot roll back a newer deploy.
+git merge --ff-only --quiet "$sha"
+echo "deploying $1 $(git rev-parse --short HEAD)"
+
+cd "$root/hila-backend/deploy"
+# Build first: if it fails, the running version stays up.
+docker compose -f compose.prod.yaml build --quiet
+docker compose -f compose.prod.yaml up -d
+
+tries=0
+until curl -fsS -m 5 -o /dev/null "$url/api/v1/health" 2>/dev/null &&
+  curl -fsS -m 5 -o /dev/null "$url/" 2>/dev/null; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 60 ] || { echo "Hila is not healthy after the deploy" >&2; exit 1; }
+  sleep 3
+done
+# Only this project's replaced images.
+docker image prune -f --filter label=com.docker.compose.project=hila >/dev/null
+echo "healthy: $url"
