@@ -1,0 +1,92 @@
+# Hila production stack. Expects hila-frontend cloned next to hila-backend.
+# Usage (from this directory): docker compose -f compose.prod.yaml up -d --build
+name: hila
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *defaults
+    image: postgres:18.6
+    environment:
+      POSTGRES_DB: hila
+      POSTGRES_USER: hila
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hila -d hila"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *defaults
+    build:
+      context: ..
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/hila
+      SPRING_DATASOURCE_USERNAME: hila
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      WEB_ORIGIN: https://hila.soul-labs.art
+      OUTBOX_ENCRYPTION_KEY: ${OUTBOX_ENCRYPTION_KEY:?set OUTBOX_ENCRYPTION_KEY}
+      STORAGE_PROVIDER: r2
+      R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT}
+      R2_BUCKET: ${R2_BUCKET:?set R2_BUCKET}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY}
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_AUTH: "true"
+      SMTP_STARTTLS: "true"
+      SMTP_USERNAME: ${SMTP_USERNAME:?set SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM:-Hila <hila@soul-labs.art>}
+      SUPPORT_INBOX: ${SUPPORT_INBOX:-contact+hila@soul-labs.art}
+      POLICY_VERSION: ${POLICY_VERSION:?set POLICY_VERSION}
+      POLICY_CONTENT: ${POLICY_CONTENT:?set POLICY_CONTENT}
+      ALERTS_POLICY_CONTENT: ${ALERTS_POLICY_CONTENT:?set ALERTS_POLICY_CONTENT}
+      POLICY_PUBLISHED_AT: ${POLICY_PUBLISHED_AT:?set POLICY_PUBLISHED_AT}
+    # "app" also gives the API outbound access to SMTP and R2.
+    # The unique alias keeps another project's "api" on "edge" from taking its place.
+    networks:
+      data:
+      app:
+        aliases: [hila-api]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *defaults
+    build:
+      context: ${FRONTEND_DIR:-../../hila-frontend}
+    environment:
+      API_UPSTREAM: http://hila-api:8080
+    networks:
+      app:
+      edge:
+        aliases: [hila-web]
+    depends_on: [api]
+
+networks:
+  data:
+    internal: true
+  app:
+  # Shared with the reverse proxy in proxy/compose.yaml.
+  edge:
+    external: true
+
+volumes:
+  postgres_data:
