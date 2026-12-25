@@ -90,3 +90,7 @@ Los requisitos de idiomas pueden expresar un mínimo A1–C2. La compatibilidad 
 ## Privacidad y atención
 
 La cuenta se puede cerrar por autoservicio y una organización sin otros integrantes se puede eliminar por separado. Se acepta una PQR sin cuenta y se responde por enlace privado. Consultar [controles de privacidad](PENDIENTES_PRIVACIDAD.md).
+
+## Árbol de aportes
+
+Se cuenta una vez cada necesidad en la que la persona completó una participación verificada. Se incluyen registros históricos. La inactividad y los cambios de color no restan aportes. La elección es opcional y privada.

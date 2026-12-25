@@ -23,6 +23,22 @@ public class ParticipationController {
     this.identity = identity;
   }
 
+  public record TreeChoice(
+      @jakarta.validation.constraints.NotNull
+      @jakarta.validation.constraints.Pattern(regexp = "YELLOW|PINK") String color) {}
+
+  @GetMapping("/me/contribution-tree")
+  @Operation(operationId = "getMyContributionTree")
+  public Map<String, Object> tree(Authentication actor) {
+    return service.contributionTree(identity.active(actor.getName()));
+  }
+
+  @PutMapping("/me/contribution-tree")
+  @Operation(operationId = "chooseMyContributionTree")
+  public Map<String, Object> chooseTree(Authentication actor, @Valid @RequestBody TreeChoice choice) {
+    return service.chooseTree(identity.active(actor.getName()), choice.color());
+  }
+
   @GetMapping("/applications/{applicationId}/participation")
   @Operation(operationId = "getParticipation")
   public Map<String, Object> getParticipation(

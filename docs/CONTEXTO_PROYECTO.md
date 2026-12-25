@@ -43,3 +43,7 @@ La marca debe sentirse territorial, cercana, cálida y clara, con cuidado, digni
 El planteamiento cita la Ley 720 de 2001 y el Decreto 4290 de 2005 para el contexto colombiano de voluntariado; la literatura de gestión de voluntariado de Piatak, Dietz y McKeever, Kaur, Dutta y Kumar, y Arnon, Almog-Bar y Cnaan; y el reporte municipal de la Red de Voluntariado de Medellín de 2025. El guion también trata las pérdidas de alimentos y la Ley 1990 de 2019/Decreto 375 de 2022 como contexto de una posible etapa futura.
 
 Estos fundamentos justifican investigar articulación y seguimiento; no prueban las hipótesis locales. La normativa y la literatura deben revisarse con sus fuentes primarias cuando se redacte el informe académico final.
+
+## Árbol de aportes
+
+El árbol de aportes es un reconocimiento privado y voluntario. No interviene en la compatibilidad, la selección ni las decisiones de las organizaciones.

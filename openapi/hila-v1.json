@@ -8171,6 +8171,111 @@
           }
         }
       }
+    },
+    "/me/contribution-tree": {
+      "get": {
+        "operationId": "getMyContributionTree",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Consultar mi árbol de aportes",
+        "description": "Cuenta actividades propias con asistencia completada y verificada. El color se guarda por cuenta.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada. Solo datos propios.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionTree"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "put": {
+        "operationId": "chooseMyContributionTree",
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Elegir el color de mi guayacán",
+        "description": "Cuenta actividades propias con asistencia completada y verificada. El color se guarda por cuenta.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-access": "Cuenta activa verificada. Solo datos propios.",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionTree"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreeChoice"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13061,6 +13166,43 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "TreeChoice": {
+        "type": "object",
+        "required": [
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "YELLOW",
+              "PINK"
+            ]
+          }
+        }
+      },
+      "ContributionTree": {
+        "type": "object",
+        "required": [
+          "color",
+          "count"
+        ],
+        "properties": {
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "YELLOW",
+              "PINK",
+              null
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       }

@@ -128,7 +128,7 @@ public class AccountDeletion {
         """, user);
     db.jdbc.update("""
         UPDATE users SET email=gen_random_uuid()::text || '@deleted.invalid', display_name='Cuenta eliminada',
-          password_hash='!', email_verified_at=NULL, status='SUSPENDED', deleted_at=now(), updated_at=now()
+          tree_color=NULL, password_hash='!', email_verified_at=NULL, status='SUSPENDED', deleted_at=now(), updated_at=now()
         WHERE id=?
         """, user);
     db.audit(user, "ACCOUNT_DELETED", "USER", user);

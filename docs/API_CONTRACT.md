@@ -186,3 +186,7 @@ El almacenamiento se selecciona explícitamente por configuración: archivos loc
 ## Privacidad y atención
 
 El alta exige `dataProcessingAccepted: true` junto a la versión. Actualizar cliente y servidor en la misma entrega. La vista previa de `GET /me/account-deletion` devuelve las organizaciones individuales. POST en la misma ruta requiere contraseña, confirmación y el conjunto exacto de UUID. Para cerrar solo una organización usar `POST /organizations/{id}/deletion`. Los POST públicos de `/support/requests` y `/support/tracking` mantienen CSRF y límites de solicitudes. La bandeja usa GET en `/admin/support/requests` y PATCH sobre cada radicado con revisión para evitar sobrescrituras.
+
+## Árbol de aportes
+
+`GET /me/contribution-tree` devuelve `color` (nulo hasta elegir) y `count` para la sesión activa. `PUT` acepta solo la elección `color` y devuelve el mismo resumen. El servidor siempre calcula el total de asistencias completadas y verificadas.

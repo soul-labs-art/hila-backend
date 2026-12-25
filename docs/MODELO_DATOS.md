@@ -122,3 +122,7 @@ V10 permite requisitos de idioma A1–C2 en need_skills. La comparación usa lan
 ## Privacidad y atención
 
 Flyway V11 incorpora `users.deleted_at`, las solicitudes de soporte con revisión, vencimiento y enlace privado, y el archivo de políticas publicadas. V12 incorpora `organizations.deleted_at`. Los cierres preservan claves históricas. Consultar [retención y límites](PENDIENTES_PRIVACIDAD.md).
+
+## Árbol de aportes
+
+V15 agrega `users.tree_color` opcional (`YELLOW` o `PINK`). Se borra con la cuenta. El total se calcula al consultar, contando necesidades distintas por `applications.volunteer_id` con `participation_records.attendance = COMPLETED` y estado `VERIFIED`. No se persisten contadores ni etapas.

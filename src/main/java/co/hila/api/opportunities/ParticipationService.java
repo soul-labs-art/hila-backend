@@ -24,6 +24,25 @@ public class ParticipationService {
     this.notifications = notifications;
   }
 
+  public Map<String, Object> contributionTree(UUID user) {
+    var row = db.one("""
+        SELECT u.tree_color, (
+          SELECT count(DISTINCT a.need_id) FROM applications a
+          JOIN participation_records p ON p.application_id=a.id
+          WHERE a.volunteer_id=u.id AND p.attendance='COMPLETED'
+            AND p.participation_status='VERIFIED'
+        ) AS contributions
+        FROM users u WHERE u.id=? AND u.status='ACTIVE'
+        """, user);
+    return view("color", row.get("tree_color"), "count", row.get("contributions"));
+  }
+
+  @Transactional
+  public Map<String, Object> chooseTree(UUID user, String color) {
+    db.jdbc.update("UPDATE users SET tree_color=? WHERE id=? AND status='ACTIVE'", color, user);
+    return contributionTree(user);
+  }
+
   public UUID applicationForParticipation(UUID id) {
     return (UUID)
         db.one("SELECT application_id FROM participation_records WHERE id=?", id)
