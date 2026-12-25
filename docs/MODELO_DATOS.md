@@ -118,3 +118,7 @@ La validación de actualización desde V2 conserva cuentas, perfiles, organizaci
 V8 amplía volunteer_profiles con intereses, compromiso semanal, frecuencia, tipos y pausa temporal. volunteer_skills guarda caracterización y voluntad de compartir cada habilidad. volunteer_resources guarda los usos de transporte. El nivel EXPERT se incorpora a habilidades declaradas y requisitos de convocatorias. V9 agrega causa social, tipo y frecuencia de participación a needs.
 
 V10 permite requisitos de idioma A1–C2 en need_skills. La comparación usa language_level para estos requisitos y proficiency para niveles generales.
+
+## Privacidad y atención
+
+Flyway V11 incorpora `users.deleted_at`, las solicitudes de soporte con revisión, vencimiento y enlace privado, y el archivo de políticas publicadas. V12 incorpora `organizations.deleted_at`. Los cierres preservan claves históricas. Consultar [retención y límites](PENDIENTES_PRIVACIDAD.md).

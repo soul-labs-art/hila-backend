@@ -33,6 +33,7 @@ public class AdministrationService {
     filterValue(status, "PENDING_EMAIL", "ACTIVE", "SUSPENDED");
     var filter =
         new Filter("SELECT id,email,display_name,status,created_at FROM users")
+            .add("deleted_at IS NULL")
             .when("status=?", status)
             .search(q, "display_name", "email");
     return store.page(filter, "created_at DESC,id DESC", page, size, this::user);

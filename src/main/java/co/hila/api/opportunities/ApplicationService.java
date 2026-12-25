@@ -105,6 +105,7 @@ public class ApplicationService {
   @Transactional
   public Map<String, Object> createApplication(UUID actor, UUID needId, ApplicationCreate body) {
     var need = opportunities.lockNeed(needId);
+    db.lockActiveUser(actor);
     if (need.get("published_at") == null || !"APPROVED".equals(need.get("organization_status")))
       throw ApiFailure.missing();
     profiles.profile(actor);
@@ -144,8 +145,10 @@ public class ApplicationService {
 
   public Map<String, Object> listNeedApplications(
       UUID actor, UUID need, String status, String commitment, int page, int size) {
-    UUID org = opportunities.organizationForNeed(need);
-    opportunities.requireCoordinator(actor, org);
+    var activity = opportunities.need(need);
+    opportunities.requireCoordinator(actor, (UUID) activity.get("organization_id"));
+    boolean open = "PUBLISHED".equals(activity.get("status"))
+        && "APPROVED".equals(activity.get("organization_status"));
     var filter = filters(status, commitment).add("need_id=?", need);
     return store.page(
         filter,
@@ -154,12 +157,22 @@ public class ApplicationService {
         size,
         row -> {
           var result = applicationView(row);
-          result.put("applicant", applicant((UUID) row.get("volunteer_id")));
+          boolean active = open && Set.of("APPLIED", "ACCEPTED").contains(row.get("status"))
+              && Set.of("NOT_CONFIRMED", "CONFIRMED").contains(row.get("commitment_status"));
+          result.put("applicant", applicant((UUID) row.get("volunteer_id"), active));
           return result;
         });
   }
 
-  private Map<String, Object> applicant(UUID user) {
+  private Map<String, Object> applicant(UUID user, boolean active) {
+    // Historical participation needs a name, but not the volunteer's current private profile.
+    if (!active) {
+      return view("userId", user,
+          "displayName", db.one("SELECT display_name FROM users WHERE id=?", user).get("display_name"),
+          "profile", fields(Map.of(), "biography", "profession", "educationLevel", "preferredModality"),
+          "skills", List.of(), "availability", view("timezone", "America/Bogota", "items", List.of()),
+          "serviceAreas", List.of(), "resources", List.of());
+    }
     var row =
         db.one(
             """
@@ -212,6 +225,11 @@ public class ApplicationService {
   public Map<String, Object> decideApplication(UUID actor, UUID id, ApplicationDecision body) {
     var access = access(actor, id, true);
     access.coordination();
+    if (access.own())
+      throw new ApiFailure(
+          403,
+          "FORBIDDEN",
+          "No puedes decidir sobre tu propia postulación. Otra persona del equipo debe revisarla.");
     Object current = access.application().get("status");
     if (body.decision().equals(current)) return applicationView(access.application());
     if (!"APPLIED".equals(current)) throw transition("La postulación ya tiene otra decisión.");

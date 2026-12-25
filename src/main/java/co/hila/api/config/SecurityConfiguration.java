@@ -77,6 +77,8 @@ public class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers(
                         HttpMethod.POST,
+                        "/api/v1/support/requests",
+                        "/api/v1/support/tracking",
                         "/api/v1/auth/registrations",
                         "/api/v1/auth/sessions",
                         "/api/v1/auth/email-verifications",
@@ -86,8 +88,11 @@ public class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers("/api/v1/admin/**")
                     .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/v1/auth/sessions/current")
+                    .authenticated()
+                    // Organization roles are scoped to the requested resource, never global.
                     .anyRequest()
-                    .authenticated())
+                    .hasAnyRole("USER", "ADMIN"))
         .csrf(
             c ->
                 c.csrfTokenRepository(sessions.csrfRepository())

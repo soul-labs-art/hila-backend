@@ -173,7 +173,7 @@ class MvpPersistenceTests {
         "INSERT INTO volunteer_profiles(user_id,email_opportunity_alerts) VALUES (?,true)", user);
     db.jdbc.update(
         "INSERT INTO consents(user_id,consent_type,document_version) VALUES"
-            + " (?,'OPPORTUNITY_ALERTS','dev-1')",
+            + " (?,'OPPORTUNITY_ALERTS','dev-2')",
         user);
     notifications.emit(List.of(user), Event.NEW_OPPORTUNITY, need, "Oportunidad de prueba");
     db.jdbc.update(

@@ -25,16 +25,26 @@ public class IdentityService {
   public IdentityService(
       Database db,
       @Value("${hila.outbox-key}") String secret,
-      @Value("${hila.policy.version:dev-1}") String policyVersion,
-      @Value(
-              "${hila.policy.content:Entorno local para pruebas. No introduzcas datos personales"
-                  + " reales.}")
-          String policyContent,
-      @Value("${hila.policy.alerts-content:Avisos del entorno de pruebas.}") String alertsContent) {
+      @Value("${hila.policy.version:dev-2}") String policyVersion,
+      @Value("${hila.policy.content:}") String policyContent,
+      @Value("${hila.policy.alerts-content:}") String alertsContent) {
     this.db = db;
     this.policyVersion = policyVersion;
-    this.policyContent = policyContent;
-    this.alertsContent = alertsContent;
+    this.policyContent = policyContent.isBlank() ? """
+        Hila es una iniciativa del equipo de Soul Labs. Usamos tu nombre, correo y declaración de mayoría de edad para gestionar tu cuenta, proteger el acceso y comunicarnos contigo.
+
+        Si completas tu perfil, usamos tus habilidades, horarios, zonas y recursos para recomendarte actividades. Tú decides si publicas tu perfil o recibes avisos de oportunidades.
+
+        Al postularte, incluso con un perfil privado, la coordinación de la actividad podrá consultar tu nombre, presentación, profesión, estudios, modalidad, habilidades, horarios, zonas, recursos y mensaje. Registramos tus compromisos, asistencia y horas para dar seguimiento a tu participación.
+
+        Para atender una petición, queja o reclamo usamos el correo y la información que incluyes en tu solicitud. Evita compartir datos sensibles o de otras personas.
+
+        Puedes consultar, corregir o solicitar la eliminación de tus datos, pedir prueba de tu autorización o revocarla. Escribe a contact+hila@soul-labs.art. Tras agotar el trámite de consulta o reclamo, puedes acudir a la Superintendencia de Industria y Comercio.
+        """.strip() : policyContent;
+    this.alertsContent = alertsContent.isBlank() ? """
+        Autorizo a Hila a usar mi perfil y mi correo para avisarme de nuevas oportunidades compatibles.
+        Puedo desactivar estos avisos en Privacidad y avisos sin dejar de recibir mensajes sobre mi cuenta y mis actividades.
+        """.strip() : alertsContent;
     try {
       key = MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8));
     } catch (Exception e) {
@@ -103,6 +113,10 @@ public class IdentityService {
   public void password(String p) {
     if (p == null || p.length() < 12 || p.length() > 128)
       throw ApiFailure.invalid("La contraseña debe tener entre 12 y 128 caracteres.");
+  }
+
+  public boolean matchesPassword(String password, String encoded) {
+    return encoder.matches(password, encoded);
   }
 
   public void policy(String version) {
@@ -226,7 +240,7 @@ public class IdentityService {
   }
 
   public AuthenticatedAccount authenticateAccount(String email, String password) {
-    var rows = db.jdbc.queryForList("SELECT * FROM users WHERE lower(email)=?", normalize(email));
+    var rows = db.jdbc.queryForList("SELECT * FROM users WHERE lower(email)=? AND deleted_at IS NULL", normalize(email));
     if (!encoder.matches(
             password,
             rows.isEmpty() ? dummyPasswordHash : (String) rows.get(0).get("password_hash"))
@@ -278,7 +292,7 @@ public class IdentityService {
   }
 
   public Map<String, Object> rename(UUID id, String name) {
-    db.jdbc.update("UPDATE users SET display_name=?,updated_at=now() WHERE id=?", name.trim(), id);
+    db.jdbc.update("UPDATE users SET display_name=?,updated_at=now() WHERE id=? AND deleted_at IS NULL", name.trim(), id);
     return me(id);
   }
 

@@ -1,6 +1,6 @@
 # Integrar el MVP de Hila con el frontend
 
-El [OpenAPI 1.0.0](../openapi/hila-v1.json) cubre las 106 operaciones de `/api/v1`. Usa el archivo del mismo commit de backend que se ejecute durante la integración.
+El [OpenAPI 1.0.0](../openapi/hila-v1.json) cubre las 113 operaciones de `/api/v1`. Usa el archivo del mismo commit de backend que se ejecute durante la integración.
 
 1. Con los dos checkouts lado a lado, ejecuta en `hila-frontend`:
 

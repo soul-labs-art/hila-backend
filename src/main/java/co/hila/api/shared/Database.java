@@ -12,6 +12,11 @@ public class Database {
     this.jdbc = jdbc;
   }
 
+  // Serialize profile writes with account closure, even for requests already authenticated.
+  public void lockActiveUser(UUID user) {
+    one("SELECT id FROM users WHERE id=? AND status='ACTIVE' FOR SHARE", user);
+  }
+
   public Map<String, Object> one(String sql, Object... args) {
     var list = jdbc.queryForList(sql, args);
     if (list.isEmpty()) throw ApiFailure.missing();

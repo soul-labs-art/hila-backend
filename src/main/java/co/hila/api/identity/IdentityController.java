@@ -4,7 +4,9 @@ import co.hila.api.shared.*;
 import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.time.Instant;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -16,10 +18,21 @@ public class IdentityController {
   final IdentityService service;
 
   final AccountSessions sessions;
+  final AccountDeletion deletion;
+  final String policyPublishedAt;
 
-  public IdentityController(IdentityService service, AccountSessions sessions) {
+  public IdentityController(
+      IdentityService service,
+      AccountSessions sessions,
+      AccountDeletion deletion,
+      @Value("${hila.policy.published-at:}") String policyPublishedAt) {
     this.service = service;
     this.sessions = sessions;
+    this.deletion = deletion;
+    this.policyPublishedAt =
+        policyPublishedAt.isBlank()
+            ? null
+            : Instant.parse(policyPublishedAt.strip()).toString();
   }
 
   public record Registration(
@@ -27,6 +40,7 @@ public class IdentityController {
       @NotBlank @Email @Size(max = 320) String email,
       @NotNull @Size(min = 12, max = 128) String password,
       @NotNull @AssertTrue Boolean adultConfirmed,
+      @NotNull @AssertTrue Boolean dataProcessingAccepted,
       @NotBlank String dataProcessingPolicyVersion) {}
 
   public record EmailRequest(@NotBlank @Email @Size(max = 320) String email) {}
@@ -48,34 +62,30 @@ public class IdentityController {
   }
 
   @GetMapping("/policies/current")
-  public List<Map<String, String>> policies() {
+  public List<Map<String, Object>> policies() {
     return List.of(
-        Map.of(
+        co.hila.api.shared.MvpStore.view(
             "type",
             "DATA_PROCESSING",
             "version",
             service.policyVersion(),
             "title",
-            service.policyVersion().startsWith("dev")
-                ? "Política de desarrollo — no usar datos reales"
-                : "Política de tratamiento de datos",
+            "Política de tratamiento de datos",
             "content",
             service.policyContent(),
             "publishedAt",
-            "2026-11-03T00:00:00Z"),
-        Map.of(
+            policyPublishedAt),
+        co.hila.api.shared.MvpStore.view(
             "type",
             "OPPORTUNITY_ALERTS",
             "version",
             service.policyVersion(),
             "title",
-            service.policyVersion().startsWith("dev")
-                ? "Avisos de desarrollo"
-                : "Avisos de oportunidades",
+            "Avisos de oportunidades",
             "content",
             service.alertsContent(),
             "publishedAt",
-            "2026-11-03T00:00:00Z"));
+            policyPublishedAt));
   }
 
   void limit(HttpServletRequest r, String target, String purpose, int max) {
@@ -161,5 +171,35 @@ public class IdentityController {
   @GetMapping("/me/consents")
   public List<Map<String, Object>> consents(Authentication a) {
     return service.consents(service.active(a.getName()));
+  }
+
+  public record Deletion(@NotBlank @Size(max = 128) String password, @NotNull @AssertTrue Boolean confirm,
+      @NotNull Set<@NotNull UUID> organizationIds) {}
+
+  @GetMapping("/me/account-deletion")
+  public List<Map<String,Object>> previewDeletion(Authentication a) {
+    return deletion.preview(service.active(a.getName()));
+  }
+
+  public record OrganizationDeletion(@NotBlank @Size(max = 128) String password,
+      @NotNull @AssertTrue Boolean confirm) {}
+
+  @PostMapping("/organizations/{id}/deletion")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deleteOrganization(Authentication a, @PathVariable UUID id,
+      @Valid @RequestBody OrganizationDeletion body) {
+    UUID user = service.active(a.getName());
+    service.limit("organization-deletion", user.toString(), 5);
+    deletion.closeOrganization(user, id, body.password());
+  }
+
+  @PostMapping("/me/account-deletion")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deleteAccount(Authentication a, @Valid @RequestBody Deletion body,
+      HttpServletRequest request, HttpServletResponse response) {
+    UUID user = service.active(a.getName());
+    service.limit("account-deletion", user.toString(), 5);
+    deletion.close(user, body.password(), body.organizationIds());
+    sessions.logout(request, response);
   }
 }

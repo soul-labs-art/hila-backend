@@ -4,7 +4,6 @@ import co.hila.api.identity.IdentityService;
 import co.hila.api.shared.MvpRequests.*;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -23,20 +22,32 @@ public class MembershipController {
   }
 
   @PostMapping("/organizations/{organizationId}/memberships")
-  @Operation(operationId = "createMembership")
+  @Operation(operationId = "inviteOrganizationMember")
   public ResponseEntity<Map<String, Object>> createMembership(
       Authentication actor,
       @PathVariable UUID organizationId,
       @Valid @RequestBody MembershipCreate body) {
     var result = service.createMembership(identity.active(actor.getName()), organizationId, body);
-    return ResponseEntity.created(
-            URI.create(
-                "/api/v1"
-                    + "/organizations/"
-                    + organizationId
-                    + "/memberships/"
-                    + result.get("userId")))
+    return ResponseEntity.created(java.net.URI.create("/api/v1/me/invitations#" + result.get("id")))
         .body(result);
+  }
+
+  @GetMapping("/me/invitations")
+  @Operation(operationId = "listMyOrganizationInvitations")
+  public Map<String, Object> myInvitations(Authentication actor) {
+    return service.pendingInvitations(identity.active(actor.getName()));
+  }
+
+  @PostMapping("/me/invitations/{invitationId}/accept")
+  @Operation(operationId = "acceptOrganizationInvitation")
+  public Map<String, Object> acceptInvitation(Authentication actor, @PathVariable UUID invitationId) {
+    return service.respondToInvitation(identity.active(actor.getName()), invitationId, true);
+  }
+
+  @PostMapping("/me/invitations/{invitationId}/decline")
+  @Operation(operationId = "declineOrganizationInvitation")
+  public Map<String, Object> declineInvitation(Authentication actor, @PathVariable UUID invitationId) {
+    return service.respondToInvitation(identity.active(actor.getName()), invitationId, false);
   }
 
   @PatchMapping("/organizations/{organizationId}/memberships/{userId}")

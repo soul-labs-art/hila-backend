@@ -61,3 +61,7 @@ Después de verificar correo e iniciar sesión, la cuenta elige completar su per
 ## Configuración modular del perfil
 
 Después de guardar Sobre mí, la persona puede recorrer Mis causas, Mis habilidades, Mis recursos, Mi disponibilidad y Mis preferencias. Cada sección guarda por separado y permite volver directamente. Las horas exactas se despliegan desde la matriz semanal. El último paso ofrece abrir Para ti. La organización puede clasificar el borrador con causa social, tipo y frecuencia para mejorar las recomendaciones.
+
+## Privacidad y atención
+
+En Privacidad y avisos se revisan las organizaciones afectadas antes de confirmar con contraseña. La baja es transaccional. La PQR se radica desde la web, se gestiona en administración y se consulta por el último enlace del correo. Ver [casos y excepciones](PENDIENTES_PRIVACIDAD.md).
