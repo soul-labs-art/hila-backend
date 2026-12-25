@@ -98,9 +98,10 @@ public class ImageService {
       storage.put(key, out.toByteArray(), "image/png");
       tx.executeWithoutResult(
           status -> {
-            if (org == null)
+            if (org == null) {
+              db.lockActiveUser(user);
               db.one("SELECT user_id FROM volunteer_profiles WHERE user_id=? FOR UPDATE", user);
-            else {
+            } else {
               db.one("SELECT id FROM organizations WHERE id=? FOR UPDATE", org);
               profiles.member(user, org, true);
             }
@@ -110,7 +111,8 @@ public class ImageService {
                     + (org == null ? "user_id=?" : "organization_id=?"),
                 slot,
                 org == null ? user : org);
-            db.jdbc.update("UPDATE profile_images SET state='ACTIVE' WHERE id=?", id);
+            if (db.jdbc.update("UPDATE profile_images SET state='ACTIVE' WHERE id=? AND state='PENDING'", id) != 1)
+              throw ApiFailure.missing();
             db.audit(
                 user,
                 "PROFILE_IMAGE_UPDATED",

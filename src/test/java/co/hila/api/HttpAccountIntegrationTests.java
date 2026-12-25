@@ -37,7 +37,7 @@ class HttpAccountIntegrationTests {
             HttpRequest.newBuilder(URI.create(origin + "/policies/current")).GET().build(),
             HttpResponse.BodyHandlers.ofString());
     assertEquals(200, policies.statusCode());
-    assertTrue(policies.body().contains("dev-1"));
+    assertTrue(policies.body().contains("dev-2"));
     var csrf =
         client.send(
             HttpRequest.newBuilder(URI.create(origin + "/auth/csrf")).GET().build(),
@@ -52,7 +52,7 @@ class HttpAccountIntegrationTests {
                         && c.contains("HttpOnly")
                         && c.contains("SameSite=Lax")));
     String email = "http-" + UUID.randomUUID() + "@example.test";
-    identity.register("Cuenta HTTP", email, "http-test-password-123", true, "dev-1");
+    identity.register("Cuenta HTTP", email, "http-test-password-123", true, "dev-2");
     String encrypted =
         (String)
             db.one(

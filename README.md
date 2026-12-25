@@ -8,7 +8,7 @@ Este repositorio contiene el backend de Hila: API, reglas de negocio y persisten
 
 Este servicio es dueño del contrato HTTP, la autorización, las reglas del dominio y el esquema PostgreSQL. Flyway gestiona las migraciones. No contiene la interfaz web.
 
-El backend implementa las 106 operaciones del MVP, desde la cuenta y los perfiles hasta la publicación de oportunidades, postulaciones, cupos, cierre, evidencias, feedback, notificaciones y administración. Spring Security aplica sesión JDBC, CSRF y roles de plataforma. Los servicios comprueban la cuenta, la organización y el permiso sobre cada recurso privado.
+El backend implementa las 113 operaciones del MVP, desde la cuenta y los perfiles hasta la publicación de oportunidades, postulaciones, cupos, cierre, evidencias, feedback, notificaciones y administración. Spring Security aplica sesión JDBC, CSRF y roles de plataforma. Los servicios comprueban la cuenta, la organización y el permiso sobre cada recurso privado.
 
 El [contrato OpenAPI 1.0.0](openapi/hila-v1.json) es la fuente para la [entrega al frontend](docs/ENTREGA_FRONTEND.md) y la generación de sus tipos. Consulta las [reglas de acceso y transiciones](docs/API_CONTRACT.md). Swagger describe los controladores del servidor local.
 
@@ -115,7 +115,7 @@ La licencia cubre el software de Hila indicado arriba. Las dependencias y demás
 
 ## Probar acceso y perfiles
 
-Compose incluye Mailpit: abre <http://127.0.0.1:8025> para leer verificación y recuperación locales. Los enlaces apuntan al frontend definido por `WEB_ORIGIN` (por defecto `http://127.0.0.1:5173`). El trabajador procesa el outbox cada tres segundos con reintentos; cifra los tokens con AES-GCM y elimina la carga tras enviar. `account_tokens` solo conserva SHA-256. El entorno predeterminado usa políticas `dev-1`, únicamente para datos de prueba.
+Compose incluye Mailpit: abre <http://127.0.0.1:8025> para leer verificación y recuperación locales. Los enlaces apuntan al frontend definido por `WEB_ORIGIN` (por defecto `http://127.0.0.1:5173`). El trabajador procesa el outbox cada tres segundos con reintentos; cifra los tokens con AES-GCM y elimina la carga tras enviar. `account_tokens` solo conserva SHA-256. El entorno predeterminado usa políticas `dev-2`, únicamente para datos de prueba.
 
 Las sesiones duran 30 minutos de inactividad, se guardan en PostgreSQL y conservan cookie `JSESSIONID`. Obtener `/api/v1/auth/csrf` antes de una escritura pública o privada; renovar después de login/logout. Registro y solicitudes de correo responden genéricamente para no enumerar cuentas.
 
@@ -133,7 +133,9 @@ JPEG/PNG hasta 10 MiB y 16 MP se decodifican, orientan y recodifican a PNG sin m
 
 Las evidencias usan el mismo proveedor de almacenamiento en un espacio de claves privado. Se descargan mediante enlaces firmados de máximo 60 segundos y la API vuelve a comprobar sesión y acceso. Se aceptan JPEG, PNG y PDF hasta 20 MiB. Los avatares y portadas conservan su límite de 10 MiB.
 
-Producción exige `POLICY_VERSION` distinta de `dev-*`, `POLICY_CONTENT` y `ALERTS_POLICY_CONTENT` aprobados, `OUTBOX_ENCRYPTION_KEY` secreto y R2 configurado. Deben configurarse también el remitente `SMTP_FROM`, SMTP y el proxy HTTPS de origen compartido. SMTP autenticado admite `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` y las propiedades de TLS de Spring Mail. El perfil `prod` rechaza la configuración local por defecto. Esta entrega no despliega producción ni suministra documentos legales aprobados.
+El perfil `prod` exige `POLICY_VERSION` de publicación, los textos aprobados en `POLICY_CONTENT` y `ALERTS_POLICY_CONTENT`, y su fecha en `POLICY_PUBLISHED_AT` (ISO 8601 con zona horaria). La versión se registra con el consentimiento. Usa una versión nueva si cambian los textos.
+
+Configura un secreto `OUTBOX_ENCRYPTION_KEY`, almacenamiento privado en R2, el remitente `SMTP_FROM`, SMTP y el proxy HTTPS de origen compartido. SMTP autenticado admite `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` y las propiedades de TLS de Spring Mail. Para abrir el registro con datos reales, usa una base de producción separada del piloto. Flyway carga el esquema y los catálogos iniciales. Verifica registro, correo de verificación, recuperación de contraseña y carga y lectura de archivos antes de anunciar la apertura.
 
 ### Verificación
 

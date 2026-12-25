@@ -42,6 +42,7 @@ public class AffinityController {
   @Operation(operationId = "putBiographyAffinity")
   public Map<String, Object> put(Authentication authentication, @Valid @RequestBody Preference body) {
     UUID actor = identity.active(authentication.getName());
+    db.lockActiveUser(actor);
     profiles.profile(actor);
     int changed = db.jdbc.update("""
         UPDATE volunteer_profiles SET biography_affinity_enabled=?

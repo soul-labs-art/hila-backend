@@ -49,7 +49,9 @@ public class ProfilePreferencesController {
   @Transactional
   @Operation(operationId="putMyProfilePreferences")
   public Map<String,Object> put(Authentication auth,@Valid @RequestBody Preferences body) {
-    UUID user = identity.active(auth.getName()); profiles.profile(user);
+    UUID user = identity.active(auth.getName());
+    db.lockActiveUser(user);
+    profiles.profile(user);
     if ((body.unavailableFrom()==null)!=(body.unavailableUntil()==null)
         || (body.unavailableFrom()!=null && body.unavailableUntil().isBefore(body.unavailableFrom())))
       throw ApiFailure.invalid("Indica una fecha inicial y final válidas para la excepción.");

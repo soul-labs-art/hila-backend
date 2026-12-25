@@ -86,3 +86,7 @@ El perfil se edita por secciones independientes. La selección de habilidades co
 La disponibilidad combina una matriz semanal con horas exactas. La persona declara horas semanales, frecuencia ocasional o recurrente y una pausa temporal por intervalo de fechas. Las causas de interés y tipos de participación usan los mismos valores que las convocatorias. Sus coincidencias mejoran el orden como características deseables. Las pausas y un compromiso superior a las horas declaradas se explican como requisitos por confirmar.
 
 Los requisitos de idiomas pueden expresar un mínimo A1–C2. La compatibilidad consulta el nivel de idioma declarado, de modo que B1 no satisface un requisito B2. Las certificaciones y la situación profesional permanecen como declaraciones de la persona.
+
+## Privacidad y atención
+
+La cuenta se puede cerrar por autoservicio y una organización sin otros integrantes se puede eliminar por separado. Se acepta una PQR sin cuenta y se responde por enlace privado. Consultar [controles de privacidad](PENDIENTES_PRIVACIDAD.md).

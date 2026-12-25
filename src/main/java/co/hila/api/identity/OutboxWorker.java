@@ -70,6 +70,26 @@ public class OutboxWorker {
     String template = (String) row.get("template_key");
     var message = new SimpleMailMessage();
     message.setFrom(from);
+    if (template.startsWith("PQR_")) {
+      UUID id = UUID.fromString((String) row.get("resource_id"));
+      message.setTo((String) row.get("recipient_email"));
+      if ("PQR_TEAM".equals(template)) {
+        message.setSubject("Nueva solicitud en Hila");
+        message.setText("Radicado " + id + "\nAbre la bandeja de atención en " + origin + "/admin/pqr");
+      } else {
+        String token = identity.decrypt((String) row.get("token"));
+        if (db.jdbc.queryForObject("""
+            SELECT count(*) FROM support_requests WHERE id=? AND token_hash=? AND token_expires_at>now()
+            """, Integer.class, id, identity.hash(token)) == 0) return null;
+        message.setSubject("PQR_RECEIVED".equals(template)
+            ? "Recibimos tu solicitud en Hila" : "Tu solicitud en Hila tiene una actualización");
+        message.setText("Radicado " + id + "\nConsulta tu solicitud con este enlace privado:\n"
+            + origin + "/pqr/seguimiento#token=" + token
+            + "\nEl enlace vence en 30 días. Usa siempre el correo más reciente y no lo compartas."
+            + "\nSi no hiciste esta solicitud, ignora el mensaje.");
+      }
+      return message;
+    }
     if ("EMAIL_VERIFICATION".equals(template) || "PASSWORD_RESET".equals(template)) {
       String token = identity.decrypt((String) row.get("token"));
       boolean verify = "EMAIL_VERIFICATION".equals(template);
@@ -117,10 +137,27 @@ public class OutboxWorker {
             WHERE a.id=? AND a.volunteer_id=? AND a.commitment_status='CONFIRMED'
               AND n.status='PUBLISHED' AND n.starts_at>now() AND o.verification_status='APPROVED'
             """, Long.class, UUID.fromString((String) row.get("resource_id")), user) == 0) return null;
+    String resourceId = (String) row.get("resource_id");
+    String targetPath =
+        switch (event) {
+          case APPLICATION_RECEIVED,
+              APPLICATION_DECIDED,
+              COMMITMENT_CONFIRMED,
+              COMMITMENT_REMINDER,
+              COMMITMENT_CANCELLED ->
+              "/actividad/" + resourceId;
+          case NEW_OPPORTUNITY -> "/explorar/" + resourceId;
+          case ORGANIZATION_REVIEWED -> "/organizaciones/" + resourceId + "/editar";
+          default -> "/mi-actividad";
+        };
+    String footer =
+        event == Event.NEW_OPPORTUNITY
+            ? "\n\nSi prefieres cambiar o desactivar estos avisos:\n" + origin + "/mi-cuenta/privacidad"
+            : "";
     message.setTo(recipients.get(0));
     message.setSubject(event.title);
     message.setText(
-        event.title + ". Entra a Hila para consultar los detalles:\n" + origin + "/ingresar");
+        event.title + ". Consulta los detalles en Hila:\n" + origin + targetPath + footer);
     return message;
   }
 }

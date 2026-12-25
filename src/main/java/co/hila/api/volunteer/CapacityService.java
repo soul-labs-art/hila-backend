@@ -18,6 +18,7 @@ public class CapacityService {
   }
 
   private Map<String, Object> requireProfile(UUID user, boolean lock) {
+    if (lock) db.lockActiveUser(user);
     var rows =
         db.jdbc.queryForList(
             "SELECT user_id FROM volunteer_profiles WHERE user_id=?" + (lock ? " FOR UPDATE" : ""),

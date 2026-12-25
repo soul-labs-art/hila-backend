@@ -26,6 +26,11 @@ services:
     environment:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+      POLICY_VERSION: ${POLICY_VERSION:-dev-2}
+      POLICY_CONTENT: ${POLICY_CONTENT:-}
+      ALERTS_POLICY_CONTENT: ${ALERTS_POLICY_CONTENT:-}
+      POLICY_PUBLISHED_AT: ${POLICY_PUBLISHED_AT:-}
+      SUPPORT_INBOX: ${SUPPORT_INBOX:-contact+hila@soul-labs.art}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:5173}
       OUTBOX_ENCRYPTION_KEY: ${OUTBOX_ENCRYPTION_KEY:-development-only-replace-before-real-data}
       STORAGE_DIRECTORY: /app/media

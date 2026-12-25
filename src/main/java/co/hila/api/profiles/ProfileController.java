@@ -99,8 +99,10 @@ public class ProfileController {
 
   @GetMapping("/organizations/{id}")
   public Map<String, Object> org(Authentication a, @PathVariable UUID id) {
-    service.member(user(a), id, false);
-    return service.organization(id);
+    var role = service.member(user(a), id, false);
+    var result = service.organization(id);
+    role.ifPresent(code -> result.put("myRole", code));
+    return result;
   }
 
   @PutMapping("/organizations/{id}")

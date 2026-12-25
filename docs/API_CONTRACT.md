@@ -1,10 +1,13 @@
 # Contrato HTTP del MVP
 
-La fuente de verdad es [openapi/hila-v1.json](../openapi/hila-v1.json), OpenAPI 3.0.3, versión `1.0.0`. Define las 106 operaciones del MVP implementadas, sus permisos (`x-access`) y su estado de implementación.
+La fuente de verdad es [openapi/hila-v1.json](../openapi/hila-v1.json), OpenAPI 3.0.3, versión `1.0.0`. Define las 113 operaciones del MVP implementadas, sus permisos (`x-access`) y su estado de implementación.
 
 El contrato permite preparar formularios, tipos y estados de interfaz. La entrega funcional sigue el orden de [PRIMER_FLUJO_VERTICAL.md](PRIMER_FLUJO_VERTICAL.md). No anunciar funciones disponibles hasta que funcionen contra la API real.
 
 ## Convenciones
+
+- Spring Security permite la lectura del catálogo y de perfiles publicados sin sesión. El resto de rutas privadas requiere un rol de plataforma activo (`USER` o `ADMIN`), salvo el cierre de la propia sesión. Las rutas `/admin/**` exigen `ADMIN`. La API devuelve errores JSON y la web decide la navegación.
+- `GET /organizations/{id}` incluye `myRole` cuando la cuenta es responsable o coordinadora activa de esa organización. El acceso de lectura administrativa por sí solo no otorga un rol de equipo. Los servicios vuelven a comprobar el permiso para cada recurso. Una cuenta sin acceso recibe 404.
 
 - Origen compartido con la web y prefijo `/api/v1`; en desarrollo Vite ya reenvía `/api`. Nginx del frontend también reenvía `/api`. Para integrar evidencias, configura allí un límite de solicitud de al menos 21 MiB.
 - JSON en `camelCase`; UUID para identificadores; instantes RFC 3339 con offset, normalizados a UTC al responder. Actividades y disponibilidad semanal se interpretan en `America/Bogota`. Horas semanales: `HH:mm`, lunes=1 y domingo=7.
@@ -86,6 +89,7 @@ Compatibilidad propia devuelve cinco criterios: habilidades, horario, modalidad,
 ## Postulación, cupos y seguimiento
 
 - Una postulación por persona y necesidad, incluyendo rechazadas/retiradas. Crear requiere cuenta verificada, perfil existente y necesidad publicada de organización aprobada con inicio futuro. No reserva cupo.
+- La lista para coordinación solo adjunta el perfil actual en postulaciones activas de convocatorias publicadas por organizaciones aprobadas. Tras retiro, rechazo, cancelación, cierre, asistencia o inasistencia se conservan identificador, nombre y trazabilidad. Los campos de perfil se devuelven en nulo y las listas de habilidades, horarios, zonas y recursos quedan vacías.
 - `APPLIED → ACCEPTED | REJECTED | WITHDRAWN`. También se puede retirar una aceptada mientras no esté confirmada. Aceptar no asigna; la persona confirma.
 - Compromiso: `NOT_CONFIRMED → CONFIRMED → COMPLETED | NO_SHOW | CANCELLED`. El servidor comprueba cupos bajo bloqueo/transacción al confirmar. Reservados = `CONFIRMED`, `COMPLETED` y `NO_SHOW`; una cancelación libera reserva. `slotsAvailable = max(0, slotsRequired - reservados)`.
 - Confirmar nuevamente el mismo compromiso y repetir la misma decisión de aceptación/rechazo es idempotente. Una decisión incompatible devuelve `409 INVALID_TRANSITION`. Nunca reabrir una postulación retirada para evadir su unicidad.
@@ -178,3 +182,7 @@ Los perfiles privados incluyen `visibility` (`PRIVATE | PUBLIC`), `avatar` y `co
 - `GET /profile-images/{imageId}` entrega bytes JPEG/PNG con `Cache-Control: no-store`. Autoriza la lectura privada por sesión o la pública por la visibilidad vigente del perfil. Ocultar/suspender también impide leer sus imágenes públicamente; IDs reemplazados o eliminados devuelven `404`.
 
 El almacenamiento se selecciona explícitamente por configuración: archivos locales para desarrollo o adaptador S3 compatible con R2. El bucket R2 permanece privado y sus credenciales solo existen en el backend. Los errores de R2 no provocan fallback silencioso a disco local. No se mezclan estas imágenes de presentación con evidencias privadas de participación.
+
+## Privacidad y atención
+
+El alta exige `dataProcessingAccepted: true` junto a la versión. Actualizar cliente y servidor en la misma entrega. La vista previa de `GET /me/account-deletion` devuelve las organizaciones individuales. POST en la misma ruta requiere contraseña, confirmación y el conjunto exacto de UUID. Para cerrar solo una organización usar `POST /organizations/{id}/deletion`. Los POST públicos de `/support/requests` y `/support/tracking` mantienen CSRF y límites de solicitudes. La bandeja usa GET en `/admin/support/requests` y PATCH sobre cada radicado con revisión para evitar sobrescrituras.

@@ -63,16 +63,7 @@ public class OpportunityService {
   }
 
   public boolean coordinates(UUID actor, UUID org) {
-    return store.count(
-            """
-            SELECT count(*) FROM organization_memberships m JOIN roles r ON r.id=m.role_id
-            JOIN users u ON u.id=m.user_id WHERE m.organization_id=? AND m.user_id=?
-              AND m.status='ACTIVE' AND r.active AND r.code IN ('ORG_OWNER','ORG_COORDINATOR')
-              AND u.status='ACTIVE' AND u.email_verified_at IS NOT NULL
-            """,
-            org,
-            actor)
-        > 0;
+    return profiles.activeRole(actor, org).isPresent();
   }
 
   public boolean admin(UUID actor) {

@@ -2404,6 +2404,257 @@
         ]
       }
     },
+    "/me/invitations": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-implementation-status": "implemented",
+        "operationId": "listMyOrganizationInvitations",
+        "summary": "Consultar invitaciones recibidas",
+        "description": "Devuelve solo invitaciones pendientes dirigidas a la cuenta autenticada.",
+        "x-access": "Cuenta activa verificada; invitaci?n propia.",
+        "responses": {
+          "200": {
+            "description": "Invitaciones pendientes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "organizationId",
+                          "organizationName",
+                          "invitedByName",
+                          "role",
+                          "status",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "organizationId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "organizationName": {
+                            "type": "string"
+                          },
+                          "invitedByName": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "ORG_OWNER",
+                              "ORG_COORDINATOR"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/me/invitations/{invitationId}/accept": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-implementation-status": "implemented",
+        "operationId": "acceptOrganizationInvitation",
+        "summary": "Aceptar una invitaci?n",
+        "description": "Solo la persona destinataria puede responder. Aceptar crea la membres?a activa; rechazar no otorga permisos.",
+        "x-access": "Cuenta activa verificada y destinataria de la invitaci?n.",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "organizationId",
+                    "status"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "organizationId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACCEPTED",
+                        "DECLINED"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/me/invitations/{invitationId}/decline": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "x-implementation-status": "implemented",
+        "operationId": "declineOrganizationInvitation",
+        "summary": "Rechazar una invitaci?n",
+        "description": "Solo la persona destinataria puede responder. Aceptar crea la membres?a activa; rechazar no otorga permisos.",
+        "x-access": "Cuenta activa verificada y destinataria de la invitaci?n.",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "organizationId",
+                    "status"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "organizationId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACCEPTED",
+                        "DECLINED"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/organizations": {
       "post": {
         "operationId": "createOrganization",
@@ -2853,12 +3104,12 @@
         ]
       },
       "post": {
-        "operationId": "createMembership",
+        "operationId": "inviteOrganizationMember",
         "tags": [
           "Organizations"
         ],
-        "summary": "Incorporar cuenta verificada al equipo",
-        "description": "Solo cuentas ACTIVE existentes. 422 MEMBER_UNAVAILABLE si no puede incorporarse. No crea cuentas ni envía invitaciones; se audita la asignación. Duplicado: 409 MEMBERSHIP_EXISTS.",
+        "summary": "Invitar una cuenta verificada al equipo",
+        "description": "Crea una invitaci?n pendiente; no crea ni activa una membres?a hasta que la persona destinataria la acepte. Requiere una cuenta ACTIVE y verificada. Duplicado pendiente: 409 INVITATION_PENDING; una membres?a existente: 409 MEMBERSHIP_EXISTS.",
         "security": [
           {
             "cookieSession": []
@@ -2872,15 +3123,54 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Membership"
-                }
-              }
-            },
-            "headers": {
-              "Location": {
-                "description": "Ruta relativa del recurso creado bajo /api/v1.",
-                "schema": {
-                  "type": "string"
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "organizationId",
+                    "organizationName",
+                    "userId",
+                    "displayName",
+                    "role",
+                    "status",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "organizationId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "organizationName": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "ORG_OWNER",
+                        "ORG_COORDINATOR"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
                 }
               }
             }
@@ -2943,7 +3233,7 @@
           "Organizations"
         ],
         "summary": "Cambiar rol o revocar membresía",
-        "description": "No permite revocar ni degradar al último ORG_OWNER activo; comprobación transaccional. Una membresía revocada puede reactivarse.",
+        "description": "No permite revocar ni degradar al último ORG_OWNER activo; comprobación transaccional. Una membresía revocada puede reactivarse. Reactivar una membres?a revocada requiere enviar una nueva invitaci?n y que su destinatario la acepte.",
         "security": [
           {
             "cookieSession": []
@@ -7409,6 +7699,478 @@
           }
         ]
       }
+    },
+    "/me/account-deletion": {
+      "post": {
+        "operationId": "deleteMyAccount",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Eliminar la cuenta propia y revocar las sesiones",
+        "description": "Eliminar la cuenta propia y revocar las sesiones",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "x-access": "AUTHENTICATED",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletion"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "previewAccountClosure",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Organizaciones que se cerrarán junto con la cuenta",
+        "description": "Devuelve solo las organizaciones donde soy la única persona activa y responsable.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "200": {
+            "description": "Organizaciones que requieren confirmación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClosureOrganization"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-access": "AUTHENTICATED",
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/support/requests": {
+      "post": {
+        "operationId": "submitSupportRequest",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Radicar una petición, queja o reclamo",
+        "description": "Radicar una petición, queja o reclamo",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "x-access": "PUBLIC",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportSubmission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/tracking": {
+      "post": {
+        "operationId": "trackSupportRequest",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Consultar el estado con el enlace privado más reciente",
+        "description": "Consultar el estado con el enlace privado más reciente",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "x-access": "PUBLIC",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTracking"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/requests": {
+      "get": {
+        "operationId": "adminListSupportRequests",
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Consultar la bandeja de PQR",
+        "description": "Consultar la bandeja de PQR",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "IN_PROGRESS",
+                "CLOSED"
+              ]
+            },
+            "in": "query"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "x-access": "ADMIN",
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/admin/support/requests/{id}": {
+      "patch": {
+        "operationId": "adminUpdateSupportRequest",
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Asignar fecha o responder y cerrar una PQR",
+        "description": "Asignar fecha o responder y cerrar una PQR",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path"
+          },
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "x-access": "ADMIN",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/deletion": {
+      "post": {
+        "operationId": "deleteSoloOrganization",
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Eliminar una organización sin otros integrantes activos",
+        "description": "Solo su responsable. Debe resolver los compromisos confirmados antes de eliminarla.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path"
+          }
+        ],
+        "x-access": "AUTHENTICATED",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationDeletion"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7532,7 +8294,14 @@
               "MEMBER_UNAVAILABLE",
               "RATE_LIMITED",
               "INTERNAL_ERROR",
-              "STORAGE_UNAVAILABLE"
+              "STORAGE_UNAVAILABLE",
+              "PASSWORD_MISMATCH",
+              "ACTIVE_COMMITMENT",
+              "TEAM_NOT_EMPTY",
+              "ORG_COMMITMENTS",
+              "ORGANIZATIONS_CHANGED",
+              "INVITATION_PENDING",
+              "INVITATION_REQUIRED"
             ]
           },
           "message": {
@@ -7635,7 +8404,8 @@
           },
           "publishedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -7677,6 +8447,12 @@
             "type": "string",
             "maxLength": 40,
             "minLength": 1
+          },
+          "dataProcessingAccepted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           }
         },
         "required": [
@@ -7684,7 +8460,8 @@
           "email",
           "password",
           "adultConfirmed",
-          "dataProcessingPolicyVersion"
+          "dataProcessingPolicyVersion",
+          "dataProcessingAccepted"
         ]
       },
       "RegistrationAccepted": {
@@ -8339,7 +9116,7 @@
               "BASIC",
               "INTERMEDIATE",
               "ADVANCED",
-            "EXPERT"
+              "EXPERT"
             ],
             "nullable": true
           },
@@ -8407,7 +9184,7 @@
               "BASIC",
               "INTERMEDIATE",
               "ADVANCED",
-            "EXPERT"
+              "EXPERT"
             ],
             "nullable": true
           },
@@ -8687,6 +9464,15 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "myRole": {
+            "description": "Rol activo en esta organización al consultar su detalle privado. Se omite en consultas administrativas sin membresía.",
+            "type": "string",
+            "enum": [
+              "ORG_OWNER",
+              "ORG_COORDINATOR"
+            ],
+            "readOnly": true
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -9164,8 +9950,16 @@
           "minimumProficiency": {
             "type": "string",
             "enum": [
-              "BASIC", "INTERMEDIATE", "ADVANCED", "EXPERT",
-              "A1", "A2", "B1", "B2", "C1", "C2"
+              "BASIC",
+              "INTERMEDIATE",
+              "ADVANCED",
+              "EXPERT",
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
             ],
             "nullable": true
           }
@@ -9212,8 +10006,16 @@
           "minimumProficiency": {
             "type": "string",
             "enum": [
-              "BASIC", "INTERMEDIATE", "ADVANCED", "EXPERT",
-              "A1", "A2", "B1", "B2", "C1", "C2"
+              "BASIC",
+              "INTERMEDIATE",
+              "ADVANCED",
+              "EXPERT",
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
             ],
             "nullable": true
           }
@@ -10768,7 +11570,7 @@
               "APPLICATION_RECEIVED",
               "APPLICATION_DECIDED",
               "COMMITMENT_CONFIRMED",
-          "COMMITMENT_REMINDER",
+              "COMMITMENT_REMINDER",
               "COMMITMENT_CANCELLED",
               "NEED_UPDATED",
               "NEED_CANCELLED",
@@ -11885,6 +12687,382 @@
           "cover",
           "verificationStatus"
         ]
+      },
+      "AccountDeletion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "confirm": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "organizationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "password",
+          "confirm",
+          "organizationIds"
+        ]
+      },
+      "SupportSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PETITION",
+              "COMPLAINT",
+              "CLAIM",
+              "DATA_QUERY",
+              "DATA_CLAIM"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 320
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "policyVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "requestKey",
+          "kind",
+          "email",
+          "description",
+          "consent",
+          "policyVersion"
+        ]
+      },
+      "SupportReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt"
+        ]
+      },
+      "SupportTracking": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "SupportStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PETITION",
+              "COMPLAINT",
+              "CLAIM",
+              "DATA_QUERY",
+              "DATA_CLAIM"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "CLOSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "extensionReason": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "dueOn",
+          "extensionReason",
+          "answer"
+        ]
+      },
+      "SupportUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "CLOSED"
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "extensionReason": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "status",
+          "dueOn",
+          "extensionReason",
+          "answer",
+          "revision"
+        ]
+      },
+      "SupportDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PETITION",
+              "COMPLAINT",
+              "CLAIM",
+              "DATA_QUERY",
+              "DATA_CLAIM"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "CLOSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "extensionReason": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 320
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "handledBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "dueOn",
+          "extensionReason",
+          "answer",
+          "contactEmail",
+          "description",
+          "handledBy",
+          "revision"
+        ]
+      },
+      "SupportPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportDetail"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "OrganizationDeletion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "confirm": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "password",
+          "confirm"
+        ]
+      },
+      "ClosureOrganization": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
       }
     },
     "responses": {

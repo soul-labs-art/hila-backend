@@ -154,6 +154,12 @@ class MvpHttpIntegrationTests {
     admin.get("/admin/catalogs/territories?active=true");
     anon.get("/catalogs/territories?q=" + suffix);
     assertEquals("FORBIDDEN", outsider.error("GET", "/admin/users", null, 403));
+    assertEquals("AUTHENTICATION_REQUIRED", anon.error("GET", "/admin/users", null, 401));
+    // A session alone does not grant access after the platform role is revoked.
+    db.jdbc.update("DELETE FROM user_roles WHERE user_id=?", outsider.id);
+    assertEquals("FORBIDDEN", outsider.error("GET", "/me/organizations", null, 403));
+    db.jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE scope='PLATFORM' AND code='USER'", outsider.id);
+    outsider.get("/me/organizations");
 
     String org =
         id(
@@ -196,9 +202,47 @@ class MvpHttpIntegrationTests {
             team + "/" + owner.id,
             view("role", "ORG_COORDINATOR", "status", "ACTIVE"),
             409));
-    owner.post(team, view("email", second.email, "role", "ORG_COORDINATOR"));
+    var invitation = owner.post(team, view("email", second.email, "role", "ORG_COORDINATOR"));
+    assertEquals("PENDING", invitation.path("status").asText());
+    assertFalse(second.get("/me/invitations").path("items").isEmpty());
+    assertEquals("RESOURCE_NOT_FOUND", second.error("GET", "/organizations/" + org, null, 404));
+    var received = second.get("/me/invitations").path("items").get(0);
+    assertEquals(invitation.path("id").asText(), received.path("id").asText());
+    assertEquals("RESOURCE_NOT_FOUND", first.error("POST", "/me/invitations/" + received.path("id").asText() + "/accept", null, 404));
+    second.json("POST", "/me/invitations/" + received.path("id").asText() + "/accept", null, 200);
+    String detail = "/organizations/" + org;
+    assertEquals("ORG_OWNER", owner.get(detail).path("myRole").asText());
+    assertEquals("ORG_COORDINATOR", second.get(detail).path("myRole").asText());
+    assertFalse(admin.get(detail).has("myRole"));
+    assertEquals("RESOURCE_NOT_FOUND", outsider.error("GET", detail, null, 404));
+    assertEquals("RESOURCE_NOT_FOUND", second.error("POST", team,
+        view("email", first.email, "role", "ORG_COORDINATOR"), 404));
+    assertEquals("LAST_OWNER_REQUIRED", owner.error("POST", "/me/account-deletion",
+        view("password", PASSWORD, "confirm", true, "organizationIds", List.of()), 409));
+    assertEquals("TEAM_NOT_EMPTY", owner.error("POST", "/organizations/"+org+"/deletion",
+        view("password",PASSWORD,"confirm",true),409));
     owner.patch(team + "/" + second.id, view("role", "ORG_COORDINATOR", "status", "REVOKED"));
+    assertEquals("INVITATION_REQUIRED", owner.error("PATCH", team + "/" + second.id,
+        view("role", "ORG_COORDINATOR", "status", "ACTIVE"), 409));
+    assertEquals("RESOURCE_NOT_FOUND", second.error("GET", detail, null, 404));
     owner.get(team);
+
+    var declined = owner.post(team, view("email", first.email, "role", "ORG_COORDINATOR"));
+    assertEquals("PENDING", declined.path("status").asText());
+    first.json("POST", "/me/invitations/" + declined.path("id").asText() + "/decline", null, 200);
+    assertTrue(first.get("/me/invitations").path("items").isEmpty());
+    var reinvite = owner.post(team, view("email", second.email, "role", "ORG_COORDINATOR"));
+    assertEquals("PENDING", reinvite.path("status").asText());
+    second.json("POST", "/me/invitations/" + reinvite.path("id").asText() + "/accept", null, 200);
+    assertEquals("ACTIVE", db.jdbc.queryForObject(
+        "SELECT status FROM organization_memberships WHERE organization_id=? AND user_id=?",
+        String.class, UUID.fromString(org), second.id));
+    owner.patch(team + "/" + second.id, view("role", "ORG_OWNER", "status", "ACTIVE"));
+    owner.post(team, view("email", first.email, "role", "ORG_COORDINATOR"));
+    owner.patch(team + "/" + owner.id, view("role", "ORG_COORDINATOR", "status", "ACTIVE"));
+    assertTrue(first.get("/me/invitations").path("items").isEmpty());
+    second.patch(team + "/" + owner.id, view("role", "ORG_OWNER", "status", "ACTIVE"));
+    owner.patch(team + "/" + second.id, view("role", "ORG_COORDINATOR", "status", "REVOKED"));
 
     var profileBody =
         view(
@@ -242,8 +286,8 @@ class MvpHttpIntegrationTests {
         "resourceId",resource,"details","Equipo disponible","transportUses",List.of("DONATIONS")))));
     assertEquals("DONATIONS",transport.get(0).path("transportUses").get(0).asText());
     first.get("/me/resources");
-    first.put("/me/opportunity-alerts", view("enabled", true, "policyVersion", "dev-1"));
-    second.put("/me/opportunity-alerts", view("enabled", true, "policyVersion", "dev-1"));
+    first.put("/me/opportunity-alerts", view("enabled", true, "policyVersion", "dev-2"));
+    second.put("/me/opportunity-alerts", view("enabled", true, "policyVersion", "dev-2"));
 
     String cause =
         id(
@@ -391,7 +435,17 @@ class MvpHttpIntegrationTests {
         "/applications/" + id(second.post(need + "/applications", view("message", "Me postulo")));
     String retract =
         "/applications/" + id(outsider.post(need + "/applications", view("message", null)));
+    var activeApplicants = owner.get(need + "/applications?status=APPLIED").path("items");
+    assertEquals(3, activeApplicants.size());
+    for (var application : activeApplicants)
+      assertEquals("Perfil de prueba", application.path("applicant").path("profile").path("biography").asText());
     outsider.post(retract + "/withdrawal", null);
+    outsider.put("/me/volunteer-profile", view("biography", "Cambio privado tras el retiro",
+        "profession", null, "educationLevel", null, "preferredModality", "REMOTE"));
+    var past = owner.get(need + "/applications?status=WITHDRAWN").path("items").get(0).path("applicant");
+    assertTrue(past.path("profile").path("biography").isNull());
+    assertTrue(past.path("availability").path("items").isEmpty());
+    assertTrue(past.path("skills").isEmpty());
     assertEquals(
         "APPLICATION_EXISTS",
         outsider.error("POST", need + "/applications", view("message", null), 409));
@@ -422,6 +476,10 @@ class MvpHttpIntegrationTests {
       String pending = firstWon ? two : one;
       assertEquals("NO_SLOTS_AVAILABLE", runnerUp.error("PUT", pending + "/commitment", null, 409));
       var commitment = winner.put(winning + "/commitment", null);
+      assertEquals("ORG_COMMITMENTS",owner.error("POST","/organizations/"+org+"/deletion",
+          view("password",PASSWORD,"confirm",true),409));
+      assertEquals("ACTIVE_COMMITMENT", winner.error("POST", "/me/account-deletion",
+          view("password", PASSWORD, "confirm", true, "organizationIds", List.of()), 409));
       assertEquals(commitment, winner.put(winning + "/commitment", null));
       assertEquals(
           "Instrucciones privadas",
@@ -460,6 +518,11 @@ class MvpHttpIntegrationTests {
                   pending + "/participation",
                   view("actualHours", 2, "notes", null, "attendance", "COMPLETED")));
       runnerUp.get(pending + "/participation");
+      var completed = owner.get(need + "/applications?commitmentStatus=COMPLETED")
+          .path("items").get(0).path("applicant");
+      assertTrue(completed.path("profile").path("biography").isNull());
+      assertTrue(completed.path("skills").isEmpty());
+      assertEquals(runnerUp.id.toString(), completed.path("userId").asText());
       owner.put(
           "/participation/" + participation + "/verification",
           view("decision", "VERIFIED", "reason", null));
@@ -581,6 +644,93 @@ class MvpHttpIntegrationTests {
         "Faltan respuestas exitosas verificadas: " + productOperations);
   }
 
+  @Test
+  void privateSupportAndAccountClosure() throws Exception {
+    db.jdbc.update("DELETE FROM identity_rate_limits WHERE bucket IN ('login-ip:' || ?, 'support-ip:' || ?)",
+        identity.hash("127.0.0.1"), identity.hash("127.0.0.1"));
+    Client guest = new Client();
+    var request = view("requestKey", UUID.randomUUID(), "kind", "DATA_QUERY",
+        "description", "¿Cómo consulto los datos de mi cuenta?", "email", UUID.randomUUID()+"@example.test",
+        "consent", true, "policyVersion", identity.policyVersion());
+    assertEquals("CSRF_INVALID", guest.error("POST", "/support/requests", request, 403));
+    guest.csrf = guest.get("/auth/csrf").path("token").asText();
+    var registration = view("email", UUID.randomUUID()+"@example.test", "password", PASSWORD,
+        "displayName", "Persona", "adultConfirmed", true, "dataProcessingAccepted", false,
+        "dataProcessingPolicyVersion", identity.policyVersion());
+    guest.error("POST", "/auth/registrations", registration, 422);
+    registration.put("dataProcessingAccepted", true);
+    guest.json("POST", "/auth/registrations", registration, 202);
+    request.put("consent", false);
+    guest.error("POST", "/support/requests", request, 422);
+    request.put("consent", true);
+    var receipt = guest.json("POST", "/support/requests", request, 200);
+    assertEquals(receipt, guest.json("POST", "/support/requests", request, 200));
+    String id = id(receipt);
+    assertFalse(receipt.has("token"));
+    guest.error("POST", "/support/tracking", view("token", id), 404);
+    String token = supportToken(id, "PQR_RECEIVED");
+    var tracked = guest.json("POST", "/support/tracking", view("token", token), 200);
+    assertEquals("OPEN", tracked.path("status").asText());
+    assertFalse(tracked.has("contactEmail"));
+    Client admin = account(true), person = account(false);
+    String queue = "/admin/support/requests";
+    person.error("GET", queue, null, 403);
+    var update = view("status","IN_PROGRESS","dueOn","2099-12-15","extensionReason",null,
+        "answer",null,"revision",0);
+    person.error("PATCH", queue+"/"+id, update, 403);
+    assertEquals(id, id(admin.get(queue+"?status=OPEN").path("items").get(0)));
+    admin.patch(queue+"/"+id, update);
+    admin.error("PATCH", queue+"/"+id, update, 409);
+    guest.error("POST", "/support/tracking", view("token", token), 404);
+    update.put("revision",1);
+    update.put("dueOn","2099-12-16");
+    admin.error("PATCH", queue+"/"+id, update, 422);
+    update.put("status","CLOSED");
+    update.put("answer","Consulta tu perfil.");
+    admin.patch(queue+"/"+id, update);
+    assertEquals("Consulta tu perfil.", guest.json("POST", "/support/tracking",
+        view("token", supportToken(id,"PQR_UPDATED")), 200).path("answer").asText());
+
+    person.put("/me/volunteer-profile", view("biography","dato privado","profession",null,
+        "educationLevel",null,"preferredModality","REMOTE"));
+    identity.request(person.email,"PASSWORD_RESET");
+    String close = "/me/account-deletion";
+    var orgBody = view("name","Colectivo temporal","organizationType","COLLECTIVE","legalIdentifier",null,
+        "description","Colectivo de prueba","verificationContext","Trabajo comunitario",
+        "publicEmail",null,"publicWebsite",null,"serviceTerritoryId",null);
+    String solo = id(person.post("/organizations",orgBody));
+    assertEquals(solo, id(person.get(close).get(0)));
+    assertEquals("ORGANIZATIONS_CHANGED", person.error("POST",close,
+        view("password",PASSWORD,"confirm",true,"organizationIds",List.of()),409));
+    assertEquals("RESOURCE_NOT_FOUND",admin.error("POST","/organizations/"+solo+"/deletion",
+        view("password",PASSWORD,"confirm",true),404));
+    person.json("POST","/organizations/"+solo+"/deletion",view("password",PASSWORD,"confirm",true),204);
+    assertTrue(person.get(close).isEmpty());
+    person.get("/me");
+    String remaining = id(person.post("/organizations",orgBody));
+    person.error("POST", close, view("password", PASSWORD, "confirm", false,"organizationIds",List.of(remaining)), 422);
+    assertEquals("PASSWORD_MISMATCH", person.error("POST", close,
+        view("password","contraseña incorrecta","confirm",true,"organizationIds",List.of(remaining)),422));
+    person.get("/me");
+    person.json("POST", close, view("password", PASSWORD,"confirm",true,"organizationIds",List.of(remaining)),204);
+    assertEquals(2,db.jdbc.queryForObject("SELECT count(*) FROM organizations WHERE created_by=? AND deleted_at IS NOT NULL",Integer.class,person.id));
+    person.error("GET","/me",null,401);
+    assertEquals(0, db.jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE recipient_email=?",Integer.class,person.email));
+    assertEquals(0, db.jdbc.queryForObject("SELECT count(*) FROM account_tokens WHERE user_id=?",Integer.class,person.id));
+    assertEquals(0, db.jdbc.queryForObject("SELECT count(*) FROM consents WHERE user_id=? AND revoked_at IS NULL",Integer.class,person.id));
+    assertNull(db.one("SELECT biography FROM volunteer_profiles WHERE user_id=?",person.id).get("biography"));
+    assertEquals(0, db.jdbc.queryForObject("SELECT count(*) FROM users WHERE email=?",Integer.class,person.email));
+    identity.register("Otra cuenta", person.email, PASSWORD, true, identity.policyVersion());
+    assertNotEquals(person.id, db.one("SELECT id FROM users WHERE email=?",person.email).get("id"));
+  }
+
+  private String supportToken(String id, String template) {
+    return identity.decrypt((String) db.one("""
+        SELECT payload->>'encryptedToken' AS token FROM email_outbox
+        WHERE template_key=? AND payload->>'resourceId'=? ORDER BY created_at DESC LIMIT 1
+        """,template,id).get("token"));
+  }
+
   private String id(JsonNode body) {
     return body.path("id").asText();
   }
@@ -588,7 +738,7 @@ class MvpHttpIntegrationTests {
   private Client account(boolean admin) throws Exception {
     Client client = new Client();
     client.email = "hila-mvp-" + UUID.randomUUID() + "@example.test";
-    identity.register("Cuenta MVP", client.email, PASSWORD, true, "dev-1");
+    identity.register("Cuenta MVP", client.email, PASSWORD, true, "dev-2");
     String encrypted =
         (String)
             db.one(

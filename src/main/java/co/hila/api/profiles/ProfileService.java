@@ -27,20 +27,21 @@ public class ProfileService {
       throw new ApiFailure(403, "FORBIDDEN", "Acceso exclusivo de administración.");
   }
 
-  public void member(UUID user, UUID org, boolean owner) {
-    if (!owner && identity.roles(user).contains("ADMIN")) return;
-    int count =
-        db.jdbc.queryForObject(
-            "SELECT count(*) FROM organization_memberships m JOIN roles r ON r.id=m.role_id WHERE"
-                + " m.organization_id=? AND m.user_id=? AND m.status='ACTIVE' AND r.active AND"
-                + " r.scope='ORGANIZATION' AND r.code IN ('ORG_OWNER','ORG_COORDINATOR') AND EXISTS"
-                + " (SELECT 1 FROM users u WHERE u.id=m.user_id AND u.status='ACTIVE' AND"
-                + " u.email_verified_at IS NOT NULL) AND (?=false OR r.code='ORG_OWNER')",
-            Integer.class,
-            org,
-            user,
-            owner);
-    if (count == 0) throw ApiFailure.missing();
+  public Optional<String> activeRole(UUID user, UUID org) {
+    return db.jdbc.queryForList("""
+        SELECT r.code FROM organization_memberships m JOIN roles r ON r.id=m.role_id
+        JOIN users u ON u.id=m.user_id JOIN organizations o ON o.id=m.organization_id
+        WHERE m.organization_id=? AND m.user_id=? AND m.status='ACTIVE' AND r.active
+          AND r.scope='ORGANIZATION' AND r.code IN ('ORG_OWNER','ORG_COORDINATOR')
+          AND u.status='ACTIVE' AND u.email_verified_at IS NOT NULL AND o.deleted_at IS NULL
+        """, String.class, org, user).stream().findFirst();
+  }
+
+  public Optional<String> member(UUID user, UUID org, boolean owner) {
+    var role = activeRole(user, org);
+    if (role.filter(code -> !owner || code.equals("ORG_OWNER")).isPresent()) return role;
+    if (!owner && identity.roles(user).contains("ADMIN")) return Optional.empty();
+    throw ApiFailure.missing();
   }
 
   public Map<String, Object> image(UUID user, UUID org, String slot) {
@@ -91,6 +92,7 @@ public class ProfileService {
 
   @Transactional
   public Map<String, Object> saveProfile(UUID user, ProfileController.ProfileWrite w) {
+    db.lockActiveUser(user);
     if (w.preferredModality() != null
         && !List.of("IN_PERSON", "REMOTE", "HYBRID").contains(w.preferredModality()))
       throw ApiFailure.invalid("Selecciona una modalidad válida.");
@@ -108,7 +110,7 @@ public class ProfileService {
   }
 
   public Map<String, Object> organization(UUID id) {
-    var r = db.one("SELECT * FROM organizations WHERE id=?", id);
+    var r = db.one("SELECT * FROM organizations WHERE id=? AND deleted_at IS NULL", id);
     Map<String, Object> out = new LinkedHashMap<>();
     String[][] f = {
       {"id", "id"},
@@ -161,6 +163,7 @@ public class ProfileService {
 
   @Transactional
   public Map<String, Object> createOrg(UUID user, ProfileController.OrganizationWrite w) {
+    db.lockActiveUser(user);
     validate(w);
     UUID id = UUID.randomUUID();
     db.jdbc.update(
@@ -243,15 +246,16 @@ public class ProfileService {
     String where =
         administrative
             ? (status == null ? "true" : "o.verification_status=?")
-            : "EXISTS(SELECT 1 FROM organization_memberships m WHERE m.organization_id=o.id AND"
-                + " m.user_id=? AND m.status='ACTIVE')";
+            : "EXISTS(SELECT 1 FROM organization_memberships m JOIN roles r ON r.id=m.role_id"
+                + " WHERE m.organization_id=o.id AND m.user_id=? AND m.status='ACTIVE' AND r.active"
+                + " AND r.code IN ('ORG_OWNER','ORG_COORDINATOR'))";
     Object[] args =
         administrative
             ? (status == null ? new Object[] {} : new Object[] {status})
             : new Object[] {user};
     var ids =
         db.jdbc.queryForList(
-            "SELECT o.id FROM organizations o WHERE "
+            "SELECT o.id FROM organizations o WHERE o.deleted_at IS NULL AND "
                 + where
                 + " ORDER BY o.created_at DESC,o.id DESC",
             args);
@@ -267,6 +271,7 @@ public class ProfileService {
   @Transactional
   public Map<String, Object> publication(UUID user, UUID org, boolean visible) {
     if (org == null) {
+      db.lockActiveUser(user);
       profile(user);
       db.jdbc.update(
           "UPDATE volunteer_profiles SET visibility=?,updated_at=now() WHERE user_id=?",
@@ -336,7 +341,7 @@ public class ProfileService {
   @Transactional
   public Map<String, Object> review(UUID user, UUID id, ProfileController.Review w) {
     admin(user);
-    var org = db.one("SELECT verification_status FROM organizations WHERE id=? FOR UPDATE", id);
+    var org = db.one("SELECT verification_status FROM organizations WHERE id=? AND deleted_at IS NULL FOR UPDATE", id);
     String old = (String) org.get("verification_status");
     boolean valid =
         old.equals("PENDING") && List.of("APPROVED", "REJECTED", "MORE_INFO").contains(w.decision())
@@ -412,9 +417,31 @@ public class ProfileService {
 
   @Transactional
   public Map<String, Object> alerts(UUID user, ProfileController.Alerts w) {
+    db.lockActiveUser(user);
     profile(user);
     db.one("SELECT user_id FROM volunteer_profiles WHERE user_id=? FOR UPDATE", user);
     if (w.enabled()) identity.policy(w.policyVersion());
+    boolean previousEnabled = Boolean.TRUE.equals(
+        db.jdbc.queryForObject(
+            "SELECT email_opportunity_alerts FROM volunteer_profiles WHERE user_id=?", Boolean.class, user));
+    List<String> activeVersions = db.jdbc.queryForList(
+        "SELECT document_version FROM consents WHERE user_id=? AND consent_type='OPPORTUNITY_ALERTS'"
+            + " AND revoked_at IS NULL ORDER BY accepted_at DESC,id DESC LIMIT 1",
+        String.class,
+        user);
+    String previousVersion = activeVersions.isEmpty() ? null : activeVersions.get(0);
+    String evidenceVersion = w.enabled() ? w.policyVersion() : previousVersion;
+    if (previousEnabled != w.enabled() || (w.enabled() && !Objects.equals(previousVersion, w.policyVersion()))) {
+      db.jdbc.update(
+          "INSERT INTO consent_history(user_id,actor_id,consent_type,previous_enabled,enabled,"
+              + "previous_document_version,document_version) VALUES (?,?,'OPPORTUNITY_ALERTS',?,?,?,?)",
+          user,
+          user,
+          previousEnabled,
+          w.enabled(),
+          previousVersion,
+          evidenceVersion);
+    }
     db.jdbc.update(
         "UPDATE consents SET revoked_at=now() WHERE user_id=? AND consent_type='OPPORTUNITY_ALERTS'"
             + " AND revoked_at IS NULL AND (NOT ? OR document_version<>?)",

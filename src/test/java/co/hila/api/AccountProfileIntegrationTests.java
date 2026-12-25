@@ -24,7 +24,7 @@ class AccountProfileIntegrationTests {
 
   UUID account() {
     String email = "test-" + UUID.randomUUID() + "@example.test";
-    identity.register("Persona prueba", email, "correct-horse-hila-123", true, "dev-1");
+    identity.register("Persona prueba", email, "correct-horse-hila-123", true, "dev-2");
     UUID id = (UUID) db.one("SELECT id FROM users WHERE email=?", email).get("id");
     String encrypted =
         (String)
@@ -111,7 +111,7 @@ class AccountProfileIntegrationTests {
   void recoveryAndDuplicateDoNotAlterCredentials() {
     UUID id = account();
     String email = (String) identity.me(id).get("email");
-    identity.register("Duplicada", email, "different-password-123", true, "dev-1");
+    identity.register("Duplicada", email, "different-password-123", true, "dev-2");
     assertEquals(id, identity.authenticate(email, "correct-horse-hila-123"));
     identity.request(email, "PASSWORD_RESET");
     String encrypted =
@@ -138,7 +138,7 @@ class AccountProfileIntegrationTests {
     assertEquals(
         0,
         db.jdbc.queryForObject("SELECT count(*) FROM users WHERE email=?", Integer.class, email));
-    identity.register("Prueba", email, "secure-test-password-123", true, "dev-1");
+    identity.register("Prueba", email, "secure-test-password-123", true, "dev-2");
     String encrypted =
         (String)
             db.one(
