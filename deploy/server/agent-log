@@ -1,0 +1,34 @@
+#!/bin/sh
+# Append one line to the server's agent time card.
+# Usage: agent-log --agent NAME [--for PERSON] "what was done"
+set -eu
+
+log=/var/log/agents/activity.log
+usage() { echo 'usage: agent-log --agent NAME [--for PERSON] "what was done"' >&2; exit 2; }
+# One line, no field separators or terminal control characters.
+# Also drops C1 controls and any UTF-8 character split by the length limit.
+clean() {
+  printf '%s' "$1" | tr '\n\r\t|' '    ' | tr -d '[:cntrl:]' |
+    LC_ALL=C sed 's/\xc2[\x80-\x9f]//g' | cut -b1-500 | { iconv -c -f utf-8 -t utf-8 || true; }
+}
+
+agent=
+person=
+while [ $# -ge 2 ]; do
+  case $1 in
+    --agent) agent=$2; shift 2 ;;
+    --for) person=$2; shift 2 ;;
+    *) break ;;
+  esac
+done
+[ -n "$agent" ] && [ $# -ge 1 ] || usage
+for arg in "$@"; do
+  case $arg in --agent|--for) usage ;; esac
+done
+
+account=$(id -un)
+origin=${SSH_CONNECTION:-local}
+
+printf '%s | account=%s | for=%s | agent=%s | from=%s | dir=%s | %s\n' \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$account" "$(clean "${person:-$account}")" \
+  "$(clean "$agent")" "$(clean "${origin%% *}")" "$(clean "$PWD")" "$(clean "$*")" >> "$log"

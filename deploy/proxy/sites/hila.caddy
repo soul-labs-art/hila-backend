@@ -1,0 +1,17 @@
+# Installed to /opt/proxy/sites/. Caddy obtains and renews HTTPS certificates itself.
+hila.soul-labs.art {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# The API already sends these; "defer" avoids duplicates.
+		defer
+	}
+	reverse_proxy hila-web:80 {
+		# Clients must not override their IP or path prefix (rate limiting).
+		header_up -Forwarded
+		header_up -X-Forwarded-Prefix
+	}
+}

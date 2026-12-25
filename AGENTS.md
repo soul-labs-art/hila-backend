@@ -26,7 +26,8 @@ Hila articula capacidades ciudadanas con necesidades sociales concretas en Medel
 
 ## Flujo de trabajo
 
-- Crear ramas cortas `feat/...`, `fix/...` o `docs/...`; integrar mediante pull request a `main`.
+- Crear ramas cortas `feat/...`, `fix/...` o `docs/...`; integrar mediante pull request a `dev`.
+- Publicar con un pull request de `dev` a `main`; con las verificaciones en verde, adelantar `main` con `git push origin origin/dev:main`, sin squash ni rebase. Cada push a `main` despliega en producción: consulta `deploy/README.md`.
 - Cada pull request explica el cambio, riesgos, migraciones y forma de validarlo.
 - No añadir dependencias o infraestructura sin un caso de uso explícito.
 
