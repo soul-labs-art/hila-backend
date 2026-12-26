@@ -8,6 +8,7 @@ import co.hila.api.identity.OutboxWorker;
 import co.hila.api.notifications.NotificationService;
 import co.hila.api.notifications.NotificationService.Event;
 import co.hila.api.shared.Database;
+import jakarta.mail.internet.MimeMessage;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -126,10 +127,11 @@ class MvpPersistenceTests {
         user,
         email);
     var mail = mock(JavaMailSender.class);
+    when(mail.createMimeMessage()).thenAnswer(call -> new JavaMailSenderImpl().createMimeMessage());
     doThrow(new MailSendException("SMTP de prueba"))
         .doNothing()
         .when(mail)
-        .send(any(SimpleMailMessage.class));
+        .send(any(MimeMessage.class));
     var worker =
         new OutboxWorker(
             db, identity, mail, "http://localhost:5173", "Hila <no-reply@example.test>");
@@ -189,6 +191,6 @@ class MvpPersistenceTests {
                 """,
                 email)
             .get("last_error"));
-    verify(mail, times(2)).send(any(SimpleMailMessage.class));
+    verify(mail, times(2)).send(any(MimeMessage.class));
   }
 }
