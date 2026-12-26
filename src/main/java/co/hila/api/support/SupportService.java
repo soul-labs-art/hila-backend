@@ -21,7 +21,7 @@ public class SupportService {
   private final String inbox;
 
   public SupportService(MvpStore store, IdentityService identity, ProfileService profiles,
-      @Value("${hila.support.inbox:contact+hila@soul-labs.art}") String inbox) {
+      @Value("${hila.support.inbox:soporte-hila@soul-labs.art}") String inbox) {
     this.store = store;
     this.db = store.db;
     this.identity = identity;

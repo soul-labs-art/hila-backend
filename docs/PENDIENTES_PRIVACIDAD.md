@@ -6,7 +6,7 @@ Soul Labs es el nombre del equipo que desarrolla Hila, un proyecto colectivo de 
 
 - El entorno local usa textos de interfaz y la versión interna `dev-2` para pruebas con datos ficticios. Los textos de esta configuración no tienen fecha de publicación. No promoverlos como política aprobada.
 - En producción configurar el perfil `prod`, el origen público, una base separada, SMTP, la clave de salida, almacenamiento privado y las cuatro variables de política descritas en el README. Nunca versionar secretos. El control de arranque valida configuración técnica, no suficiencia jurídica.
-- Acordar antes de abrir el registro real los datos del responsable, los procedimientos de derechos, la conservación por categoría, proveedores y flujos internacionales. Verificar el canal contact+hila@soul-labs.art, la política de tratamiento y los avisos por separado. El registro y las PQR requieren autorización afirmativa. No se activan los avisos de oportunidades con el alta.
+- Acordar antes de abrir el registro real los datos del responsable, los procedimientos de derechos, la conservación por categoría, proveedores y flujos internacionales. Verificar el canal soporte-hila@soul-labs.art, la política de tratamiento y los avisos por separado. El registro y las PQR requieren autorización afirmativa. No se activan los avisos de oportunidades con el alta.
 - Cada publicación de producción queda archivada en `policy_publications`. Si cambian el contenido, los avisos o la fecha, usar otra versión. Evaluar la renovación de autorizaciones para usuarios previos. No reutilizar datos de prueba.
 - Si Hila publica o agrupa convocatorias excepcionales, identificar por actividad quién coordina y quién recibe las postulaciones antes de habilitarlas. No extender una autorización a todas las organizaciones.
 
@@ -21,7 +21,7 @@ El cierre comprueba la contraseña actual, la sesión y la confirmación. Bloque
 
 ## PRIV-02 · Peticiones, quejas y reclamos
 
-La ruta web `/pqr` funciona sin sesión. El radicado se muestra en pantalla. La API guarda el trámite y encola dos mensajes en la misma transacción, uno al solicitante y otro a `SUPPORT_INBOX` (por defecto contact+hila@soul-labs.art). En local los intercepta Mailpit. El equipo accede con rol ADMIN a `/admin/pqr`. No incluir datos del caso en los correos.
+La ruta web `/pqr` funciona sin sesión. El radicado se muestra en pantalla. La API guarda el trámite y encola dos mensajes en la misma transacción, uno al solicitante y otro a `SUPPORT_INBOX` (por defecto soporte-hila@soul-labs.art). En local los intercepta Mailpit. El equipo accede con rol ADMIN a `/admin/pqr`. No incluir datos del caso en los correos.
 
 El enlace privado viaja en el fragmento del correo. La web lo quita de la barra de direcciones y lo presenta en el cuerpo de la consulta. Se guarda un hash y se renueva el enlace al cambiar el trámite. Solo el último sirve, durante 30 días. Si se pierde, el canal alterno es soporte. El radicado por sí solo no da acceso.
 

@@ -518,6 +518,11 @@ class MvpHttpIntegrationTests {
                   pending + "/participation",
                   view("actualHours", 2, "notes", null, "attendance", "COMPLETED")));
       runnerUp.get(pending + "/participation");
+      String tree = "/me/contribution-tree";
+      assertTrue(runnerUp.get(tree).path("color").isNull());
+      assertEquals(0, runnerUp.get(tree).path("count").asInt(-1));
+      runnerUp.error("PUT", tree, view("color", "BLUE"), 422);
+      assertEquals("PINK", runnerUp.put(tree, view("color", "PINK")).path("color").asText());
       var completed = owner.get(need + "/applications?commitmentStatus=COMPLETED")
           .path("items").get(0).path("applicant");
       assertTrue(completed.path("profile").path("biography").isNull());
@@ -528,6 +533,11 @@ class MvpHttpIntegrationTests {
           view("decision", "VERIFIED", "reason", null));
       assertEquals(
           "INVALID_TRANSITION", owner.error("PUT", need + "/management", needBody, 409));
+      assertEquals(1, runnerUp.get(tree).path("count").asInt());
+      assertEquals("PINK", runnerUp.get(tree).path("color").asText());
+      assertEquals(1, runnerUp.put(tree, view("color", "YELLOW")).path("count").asInt());
+      assertTrue(owner.get(tree).path("color").isNull());
+      assertEquals(0, owner.get(tree).path("count").asInt(-1));
       var summaryEdit = new LinkedHashMap<>(needBody);
       summaryEdit.put("startsAt", originalSchedule.path("startsAt").asText());
       summaryEdit.put("endsAt", originalSchedule.path("endsAt").asText());

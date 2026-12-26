@@ -65,3 +65,7 @@ Después de guardar Sobre mí, la persona puede recorrer Mis causas, Mis habilid
 ## Privacidad y atención
 
 En Privacidad y avisos se revisan las organizaciones afectadas antes de confirmar con contraseña. La baja es transaccional. La PQR se radica desde la web, se gestiona en administración y se consulta por el último enlace del correo. Ver [casos y excepciones](PENDIENTES_PRIVACIDAD.md).
+
+## Árbol de aportes
+
+En Mi cuenta, la persona elige un guayacán amarillo o rosado. Tras la verificación de una asistencia completada, el siguiente acceso muestra el total actualizado. Desde Mi perfil o la participación verificada puede volver al árbol.

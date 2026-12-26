@@ -39,7 +39,7 @@ public class IdentityService {
 
         Para atender una petición, queja o reclamo usamos el correo y la información que incluyes en tu solicitud. Evita compartir datos sensibles o de otras personas.
 
-        Puedes consultar, corregir o solicitar la eliminación de tus datos, pedir prueba de tu autorización o revocarla. Escribe a contact+hila@soul-labs.art. Tras agotar el trámite de consulta o reclamo, puedes acudir a la Superintendencia de Industria y Comercio.
+        Puedes consultar, corregir o solicitar la eliminación de tus datos, pedir prueba de tu autorización o revocarla. Escribe a soporte-hila@soul-labs.art. Tras agotar el trámite de consulta o reclamo, puedes acudir a la Superintendencia de Industria y Comercio.
         """.strip() : policyContent;
     this.alertsContent = alertsContent.isBlank() ? """
         Autorizo a Hila a usar mi perfil y mi correo para avisarme de nuevas oportunidades compatibles.

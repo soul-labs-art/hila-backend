@@ -105,7 +105,7 @@ Evidencias: `multipart/form-data`, un archivo por solicitud, máximo 20 MiB, JPE
 
 Feedback: tras participación verificada y compromiso completado o inasistencia, un feedback por autor/postulación. El servidor deriva el destinatario. Quien se postuló evalúa la organización; coordinación evalúa al voluntario, sin autoevaluación. Solo autor, coordinación responsable y administración pueden leerlo. La persona evaluada no obtiene acceso automático al comentario de coordinación. No hay ranking, promedio público ni modificación del feedback desde el navegador.
 
-La bandeja de notificaciones es propia. Marcar como leído es idempotente. Correos se solicitan mediante outbox con reintentos; una falla de SMTP no revierte una decisión ya confirmada. Eventos de cuenta, revisión organizacional, decisiones, compromisos y cambios/cierre de actividad deben ser auditables. Los avisos de nuevas oportunidades solo se envían con consentimiento activo y compatibilidad básica; no prometen una asignación.
+La bandeja de notificaciones es propia. Marcar como leído es idempotente. Correos se solicitan mediante outbox con reintentos; una falla de SMTP no revierte una decisión ya confirmada. Cada correo lleva diseño y una versión en texto equivalente, con las imágenes dentro del mensaje (`MailContent` y `resources/mail/`); incluye el nombre, la organización y la fecha de la actividad, pero no datos de otras personas ni el sentido de una decisión. Eventos de cuenta, revisión organizacional, decisiones, compromisos y cambios/cierre de actividad deben ser auditables. Los avisos de nuevas oportunidades solo se envían con consentimiento activo y compatibilidad básica; no prometen una asignación.
 
 ## Errores
 
@@ -186,3 +186,7 @@ El almacenamiento se selecciona explícitamente por configuración: archivos loc
 ## Privacidad y atención
 
 El alta exige `dataProcessingAccepted: true` junto a la versión. Actualizar cliente y servidor en la misma entrega. La vista previa de `GET /me/account-deletion` devuelve las organizaciones individuales. POST en la misma ruta requiere contraseña, confirmación y el conjunto exacto de UUID. Para cerrar solo una organización usar `POST /organizations/{id}/deletion`. Los POST públicos de `/support/requests` y `/support/tracking` mantienen CSRF y límites de solicitudes. La bandeja usa GET en `/admin/support/requests` y PATCH sobre cada radicado con revisión para evitar sobrescrituras.
+
+## Árbol de aportes
+
+`GET /me/contribution-tree` devuelve `color` (nulo hasta elegir) y `count` para la sesión activa. `PUT` acepta solo la elección `color` y devuelve el mismo resumen. El servidor siempre calcula el total de asistencias completadas y verificadas.
