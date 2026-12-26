@@ -1,0 +1,12 @@
+# Resource cap for every Hila container (compose: cgroup_parent: hila.slice).
+# Installed as /etc/systemd/system/hila.slice.
+[Unit]
+Description=Hila containers
+
+[Slice]
+# Above MemoryHigh the project slows down and gives memory back; at MemoryMax one of its processes is killed.
+MemoryHigh=1300M
+MemoryMax=1600M
+MemorySwapMax=1G
+# Same weight for every project: it only matters while they compete for CPU.
+CPUWeight=100

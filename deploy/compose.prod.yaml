@@ -2,8 +2,12 @@
 # Usage (from this directory): docker compose -f compose.prod.yaml up -d --build
 name: hila
 
+# Memory: deploy/server/hila.slice caps the whole project softly, slowing it down instead of killing it. A
+# leaking process would stay frozen there, so each service also has its own limit (mem_limit): when it
+# goes over, Docker restarts only that service.
 x-defaults: &defaults
   restart: unless-stopped
+  cgroup_parent: hila.slice
   logging:
     driver: json-file
     options:
@@ -14,6 +18,10 @@ services:
   db:
     <<: *defaults
     image: postgres:18.6
+    mem_limit: 384m
+    memswap_limit: 512m
+    # When memory runs out, any other process goes before the database.
+    oom_score_adj: -500
     environment:
       POSTGRES_DB: hila
       POSTGRES_USER: hila
@@ -31,7 +39,12 @@ services:
     <<: *defaults
     build:
       context: ..
+    mem_limit: 1024m
+    memswap_limit: 1152m
     environment:
+      # The heap plus about 300 MB of JVM overhead must fit in mem_limit. An explicit -Xmx overrides the
+      # image's MaxRAMPercentage, which would otherwise allow 75% of the whole server.
+      JAVA_TOOL_OPTIONS: -Xmx640m -XX:+ExitOnOutOfMemoryError
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/hila
       SPRING_DATASOURCE_USERNAME: hila
@@ -72,6 +85,8 @@ services:
     <<: *defaults
     build:
       context: ${FRONTEND_DIR:-../../hila-frontend}
+    mem_limit: 64m
+    memswap_limit: 96m
     environment:
       API_UPSTREAM: http://hila-api:8080
     networks:
