@@ -23,6 +23,10 @@ chmod 644 /opt/proxy/compose.yaml /opt/proxy/Caddyfile
 install -d -m 1775 -g docker /opt/proxy/sites
 install -m 644 "$src/../proxy/sites/hila.caddy" /opt/proxy/sites/hila.caddy
 
+# Resource cap of the Hila containers.
+install -m 644 "$src/hila.slice" /etc/systemd/system/hila.slice
+systemctl daemon-reload
+
 # Links each agent's global location to the single source. Never replaces a real file.
 links='
 link() {
