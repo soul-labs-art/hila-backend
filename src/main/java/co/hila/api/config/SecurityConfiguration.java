@@ -73,7 +73,9 @@ public class SecurityConfiguration {
                         "/api/v1/needs/*",
                         "/api/v1/volunteers/*/public-profile",
                         "/api/v1/organizations/*/public-profile",
-                        "/api/v1/profile-images/*")
+                        "/api/v1/profile-images/*",
+                        "/api/v1/share/*/*",
+                        "/api/v1/share/*/*/card.jpg")
                     .permitAll()
                     .requestMatchers(
                         HttpMethod.POST,

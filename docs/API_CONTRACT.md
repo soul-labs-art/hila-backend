@@ -187,6 +187,12 @@ El almacenamiento se selecciona explícitamente por configuración: archivos loc
 
 El alta exige `dataProcessingAccepted: true` junto a la versión. Actualizar cliente y servidor en la misma entrega. La vista previa de `GET /me/account-deletion` devuelve las organizaciones individuales. POST en la misma ruta requiere contraseña, confirmación y el conjunto exacto de UUID. Para cerrar solo una organización usar `POST /organizations/{id}/deletion`. Los POST públicos de `/support/requests` y `/support/tracking` mantienen CSRF y límites de solicitudes. La bandeja usa GET en `/admin/support/requests` y PATCH sobre cada radicado con revisión para evitar sobrescrituras.
 
+## Vista previa de enlaces
+
+`GET /share/{kind}/{id}` devuelve en HTML las etiquetas del `head` y `GET /share/{kind}/{id}/card.jpg`, la imagen de invitación (JPEG, 1200×630). `kind` es `volunteers`, `organizations` o `needs`. Son rutas públicas con las mismas reglas de visibilidad que los perfiles y oportunidades públicos: si el recurso está oculto responden `404`, aunque la imagen ya se hubiera generado.
+
+Las consulta el nginx de hila-frontend al entregar la página, no la aplicación, así que no forman parte del contrato OpenAPI. La dirección de la imagen lleva una versión que cambia con los datos. Las aplicaciones de mensajería guardan su propia copia: ocultar un perfil no borra las tarjetas que ya se enviaron.
+
 ## Árbol de aportes
 
 `GET /me/contribution-tree` devuelve `color` (nulo hasta elegir) y `count` para la sesión activa. `PUT` acepta solo la elección `color` y devuelve el mismo resumen. El servidor siempre calcula el total de asistencias completadas y verificadas.
