@@ -35,7 +35,7 @@ La VPS es compartida, así que Hila tiene dos topes de memoria:
 - **El proyecto entero** (`server/hila.slice`): desde 1,3 GB va más lento y libera memoria; 1,6 GB es el máximo. No afecta a los otros proyectos.
 - **Cada servicio** (`mem_limit` en `compose.prod.yaml`): si uno pasa el suyo, Docker lo reinicia solo a él.
 
-`systemctl status hila.slice` muestra el uso. `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' hila-api-1` dice si la API se reinició por memoria. Si le falta, sube juntos `-Xmx` y `mem_limit`, con unos 300 MB de diferencia.
+`systemctl status hila.slice` muestra el uso. `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' hila-api-1` dice si Docker reinició la API por memoria. Si lo que se agotó fue el heap de Java, `OOMKilled` sale en `false` y el motivo está en `docker logs hila-api-1` (`OutOfMemoryError`). Si le falta, sube juntos `-Xmx` y `mem_limit`, con unos 300 MB de diferencia.
 
 ## Acceso de GitHub
 
